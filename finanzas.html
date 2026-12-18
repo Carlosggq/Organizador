@@ -521,7 +521,7 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
     </div>
     <div class="field">
       <label class="field-label" for="d-nombre">Nombre *</label>
-      <input type="text" id="d-nombre" placeholder="Ej. Banamex, Klar..." maxlength="30" oninput="marcarError('d-nombre','')">
+      <input type="text" id="d-nombre" placeholder="Ej. Banamex, Klar..." maxlength="30" oninput="marcarError('d-nombre',''); pintarLogoDeudaPrev()">
       <p class="fz-error" id="err-d-nombre"></p>
     </div>
     <div class="field">
@@ -533,6 +533,18 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
         <option value="teal">Verde/teal</option>
         <option value="purple">Morado</option>
       </select>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="d-logo-btn">Logo del banco (opcional)</label>
+      <div class="logo-field">
+        <span class="logo-prev" id="d-logo-prev" aria-hidden="true"></span>
+        <button type="button" class="chip" id="d-logo-btn" onclick="byId('d-logo-file').click()">Elegir imagen</button>
+        <button type="button" class="chip" id="d-logo-quitar" onclick="quitarLogoDeuda()">Quitar</button>
+      </div>
+      <input type="file" id="d-logo-file" class="visually-hidden-file" accept="image/*" tabindex="-1" aria-hidden="true" onchange="elegirLogoDeuda(this)">
+      <p class="fz-error" id="err-d-logo"></p>
+      <p class="field-help">Sube el logo de tu banco (lo bajas de su app o de su sitio). Se guarda pequeño, en blanco y sin fondo para que se vea limpio sobre la tarjeta. Sin logo se muestra la inicial del nombre.</p>
     </div>
 
     <div class="fz-section">2. Saldo</div>
@@ -2040,7 +2052,7 @@ function renderDeudaCard(d, i) {
           <span class="tc-name"><span class="tc-order" aria-label="Orden ${i+1}">${i+1}</span>${esc(d.nombre)}</span>
           <button type="button" class="btn-more tc-more" aria-label="Opciones de ${esc(d.nombre)}" onclick="menuDeuda('${d.id}')">${UI.icono('mas')}</button>
         </div>
-        <div class="tc-kind">${esPrestamo ? '' : '<span class="tc-chip" aria-hidden="true"></span>'}${DEUDA_TIPO_NOMBRE[tipo] || 'Deuda'}</div>
+        <div class="tc-kind">${esPrestamo ? '' : '<span class="tc-chip" aria-hidden="true"></span>'}${DEUDA_TIPO_NOMBRE[tipo] || 'Deuda'}<span class="tc-logo" aria-hidden="true">${marcaBancoHtml(d)}</span></div>
         <div class="tc-saldo">${saldo <= 0 ? 'Sin deuda' : `<span class="amt">${money(saldo)}</span>`}${conLimite ? `<small>de <span class="amt">${money(limite)}</span></small>` : ''}</div>
         ${conLimite ? `<div class="tc-bar" role="img" aria-label="Usado ${Math.round(pct)}% del límite"><span style="width:${pct}%"></span></div>` : ''}
         ${datos ? `<div class="tc-datos">${datos}</div>` : ''}
@@ -2117,6 +2129,7 @@ function openDeudaModal(id, presetTipo) {
     document.getElementById('d-diapago').value = d.diaPago || '';
     document.getElementById('d-interes').value = d.tasaInteres || '';
     document.getElementById('d-color').value = d.color || 'red';
+    deudaLogoActual = logoValido(d.logo);
   } else {
     document.getElementById('d-nombre').value = '';
     document.getElementById('d-tipo').value = presetTipo || 'tarjeta';
@@ -2128,14 +2141,96 @@ function openDeudaModal(id, presetTipo) {
     document.getElementById('d-diapago').value = '';
     document.getElementById('d-interes').value = '';
     document.getElementById('d-color').value = 'red';
+    deudaLogoActual = '';
   }
   CAMPOS_DEUDA_VALIDADOS.forEach(campo => marcarError(campo, ''));
+  byId('err-d-logo').textContent = '';
+  byId('err-d-logo').classList.remove('show');
   mostrarErrorGeneral('');
   mostrarNotaHtml('d-saldo-actual', id ? `Hoy la app calcula un saldo de <span class="amt">${money(tarjetaSaldoActual(id))}</span>.` : '');
   updateDeudaTipoVisibility();
+  pintarLogoDeudaPrev();
   document.getElementById('deuda-modal-overlay').classList.add('open');
 }
 function closeDeudaModal() { document.getElementById('deuda-modal-overlay').classList.remove('open'); }
+
+/* ---------- Marca del banco en la tarjeta ----------
+   Sin logo se muestra la inicial del nombre en un círculo. Con logo, la persona sube la imagen (de su banco) y se
+   convierte a una silueta blanca pequeña sin fondo (PNG, unos pocos KB) que viaja con la tarjeta en Firestore.
+   Nada se descarga de internet: la imagen sale del teléfono y se procesa aquí. */
+let deudaLogoActual = ''; // data URL PNG, '' = sin logo
+const LOGO_PNG_RE = /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/;
+function logoValido(s) { return (typeof s === 'string' && s.length < 90000 && LOGO_PNG_RE.test(s)) ? s : ''; }
+function inicialDeuda(nombre) {
+  const m = String(nombre || '').trim().match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/);
+  return m ? m[0].toUpperCase() : '•';
+}
+function marcaBancoHtml(d) {
+  const l = logoValido(d.logo);
+  return l ? `<img class="tc-logo-img" src="${l}" alt="">` : `<span class="tc-mono">${esc(inicialDeuda(d.nombre))}</span>`;
+}
+function pintarLogoDeudaPrev() {
+  const prev = byId('d-logo-prev');
+  if (!prev) return;
+  const l = logoValido(deudaLogoActual);
+  prev.innerHTML = l ? `<img class="tc-logo-img" src="${l}" alt="">` : `<span class="tc-mono">${esc(inicialDeuda(byId('d-nombre').value))}</span>`;
+  byId('d-logo-quitar').style.display = l ? '' : 'none';
+}
+function quitarLogoDeuda() { deudaLogoActual = ''; pintarLogoDeudaPrev(); }
+/* Convierte la imagen en una silueta blanca con transparencia, recortada al logo y de 160 px como máximo.
+   Con PNG transparente se usa su transparencia; con fondo liso (JPG) se toma el color de las esquinas como fondo. */
+function procesarLogoImagen(img) {
+  const w0 = img.naturalWidth, h0 = img.naturalHeight;
+  if (!w0 || !h0) throw new Error('sin tamaño');
+  const k = Math.min(4, 200 / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+  const im = ctx.getImageData(0, 0, w, h), px = im.data;
+  let transp = 0; for (let i = 3; i < px.length; i += 4) if (px[i] < 245) transp++;
+  const conTransp = transp / (w * h) > 0.02;
+  const esq = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4];
+  const bg = [0, 1, 2].map(ch => esq.reduce((s, o) => s + px[o + ch], 0) / 4);
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    let a = px[i + 3];
+    if (!conTransp) {
+      const d = Math.max(Math.abs(px[i] - bg[0]), Math.abs(px[i + 1] - bg[1]), Math.abs(px[i + 2] - bg[2]));
+      a = Math.max(0, Math.min(255, (d - 18) * 2.4));
+    }
+    px[i] = px[i + 1] = px[i + 2] = 255; px[i + 3] = a;
+    if (a > 24) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  }
+  if (maxX < 0) throw new Error('sin logo');
+  ctx.putImageData(im, 0, 0);
+  const cw = maxX - minX + 1, ch = maxY - minY + 1, e = Math.min(1, 160 / Math.max(cw, ch));
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round(cw * e)); out.height = Math.max(1, Math.round(ch * e));
+  out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, out.width, out.height);
+  const url = out.toDataURL('image/png');
+  if (!logoValido(url)) throw new Error('muy pesada');
+  return url;
+}
+function elegirLogoDeuda(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  const err = byId('err-d-logo');
+  const aviso = m => { err.textContent = m || ''; err.classList.toggle('show', !!m); };
+  aviso('');
+  if (!file) return;
+  if (!/^image\//.test(file.type) && !/\.(png|jpe?g|svg|webp|gif)$/i.test(file.name)) { aviso('Elige una imagen (PNG, JPG o SVG).'); return; }
+  if (file.size > 8 * 1024 * 1024) { aviso('La imagen pesa demasiado (máximo 8 MB).'); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    try { deudaLogoActual = procesarLogoImagen(img); pintarLogoDeudaPrev(); }
+    catch (e) { aviso('No pude sacar el logo de esa imagen. Prueba con otra (mejor un PNG con fondo liso o transparente).'); }
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); aviso('No pude leer esa imagen. Prueba con PNG, JPG o SVG.'); };
+  img.src = url;
+}
 
 const TIPO_DEUDA_AYUDA = {
   tarjeta: 'Tarjeta de crédito: con límite, día de corte y día límite de pago.',
@@ -2211,7 +2306,8 @@ function confirmDeuda() {
     corte: parseInt(document.getElementById('d-corte').value) || null,
     diaPago: parseInt(document.getElementById('d-diapago').value) || null,
     tasaInteres: parseFloat(document.getElementById('d-interes').value) || 0,
-    color: document.getElementById('d-color').value
+    color: document.getElementById('d-color').value,
+    logo: logoValido(deudaLogoActual)
   };
   if (editingDeudaId) {
     const d = state.deudas.find(x => x.id === editingDeudaId);

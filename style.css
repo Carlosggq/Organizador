@@ -320,22 +320,23 @@ button.status:active { filter: brightness(1.3); transform: scale(var(--press-sca
 .tag--Ahorro { --tag: var(--purple-light); }
 .row-fecha { color: var(--text); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 
-/* Tarjeta de la pestaña Tarjetas: acabado metálico, como una tarjeta premium. Cada color que se elige al darla de alta
-   es un metal oscuro (azul acero, granate, cobre, esmeralda, amatista) con degradado diagonal de 5 paradas (--m0..--m4),
-   cepillado fino, un reflejo duro en diagonal, bordes biselados (luz arriba, sombra abajo) y chip dorado en las tarjetas
-   de crédito. El punto más claro de cada metal está limitado para que el texto blanco conserve contraste de 4.5 o más
-   (medido en el peor caso: metal más claro + reflejo + cepillado). Sin backdrop-filter. */
+/* Tarjeta de la pestaña Tarjetas: metal pulido tipo espejo, como una tarjeta premium de metal. Conserva el color de cada
+   tarjeta (--m0..--m4, un metal oscuro por color). El degradado diagonal tiene dobleces duros (dos picos de luz que caen
+   de golpe, como el reflejo en un espejo), con un destello fino en cada pico, un resplandor en la esquina superior derecha,
+   bordes biselados y un marco grabado de doble línea. El punto más claro de cada metal (--m2) está limitado para que el
+   texto blanco conserve contraste de 4.5 o más; los destellos son líneas de 2-3 px. Sin backdrop-filter. */
 .tc-item { margin-bottom: 16px; }
 .tc { --m0: #3a1014; --m1: #681e25; --m2: #8a3239; --m3: #5e1a20; --m4: #30090d;
   position: relative; display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: 18px; color: #fff;
-  background: linear-gradient(135deg, var(--m0) 0%, var(--m1) 26%, var(--m2) 50%, var(--m3) 72%, var(--m4) 100%);
-  border: 1px solid rgba(255,255,255,0.16); border-top-color: rgba(255,255,255,0.5); border-bottom-color: rgba(0,0,0,0.45);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(0,0,0,0.4), 0 12px 30px rgba(0,0,0,0.5); }
+  background: linear-gradient(118deg, var(--m0) 0%, var(--m1) 15%, var(--m2) 34%, var(--m1) 36%, var(--m0) 52%, var(--m1) 62%, var(--m2) 70%, var(--m3) 72%, var(--m4) 100%);
+  border: 1px solid rgba(255,255,255,0.22); border-top-color: rgba(255,255,255,0.6); border-bottom-color: rgba(0,0,0,0.5);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(0,0,0,0.45), 0 12px 30px rgba(0,0,0,0.5); }
 .tc > * { position: relative; }
 .tc::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, rgba(0,0,0,0.035) 1px 2px),
-              linear-gradient(112deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.05) 46%, rgba(255,255,255,0.05) 49%, rgba(255,255,255,0) 57%); }
-.tc::after { content: ''; position: absolute; top: -1px; left: 18%; right: 18%; height: 1px; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.9), rgba(255,255,255,0)); }
+  background: radial-gradient(circle at 96% -8%, rgba(255,255,255,0.2) 0, rgba(255,255,255,0) 34%),
+              linear-gradient(118deg, rgba(255,255,255,0) 33.3%, rgba(255,255,255,0.5) 34%, rgba(255,255,255,0) 34.9%, rgba(255,255,255,0) 69.5%, rgba(255,255,255,0.4) 70.2%, rgba(255,255,255,0) 71.1%),
+              linear-gradient(118deg, rgba(255,255,255,0) 40%, rgba(255,255,255,0.04) 52%, rgba(255,255,255,0) 64%); }
+.tc::after { content: ''; position: absolute; inset: 8px; border-radius: 11px; pointer-events: none; border: 1px solid rgba(255,255,255,0.3); outline: 1px solid rgba(255,255,255,0.12); outline-offset: 3px; box-shadow: 0 1px 0 rgba(0,0,0,0.3); }
 .tc--red { --m0: #3a1014; --m1: #681e25; --m2: #8a3239; --m3: #5e1a20; --m4: #30090d; }
 .tc--blue { --m0: #0e2244; --m1: #1a3e73; --m2: #30568c; --m3: #1a3c70; --m4: #0b1c3a; }
 .tc--orange { --m0: #3d1e0a; --m1: #763c12; --m2: #804414; --m3: #6a3510; --m4: #36190a; }
@@ -353,6 +354,15 @@ button.status:active { filter: brightness(1.3); transform: scale(var(--press-sca
               linear-gradient(0deg, transparent 46%, rgba(80,52,10,0.45) 46% 54%, transparent 54%),
               linear-gradient(135deg, #f0dba0 0%, #c59a49 48%, #efd698 72%, #a87b34 100%);
   box-shadow: inset 0 0 0 0.5px rgba(60,40,5,0.55), inset 0 1px 0 rgba(255,255,255,0.55), 0 1px 2px rgba(0,0,0,0.35); }
+/* Marca del banco: a la derecha de la fila del tipo. Logo subido = silueta blanca; sin logo = inicial en un círculo grabado */
+.tc-logo { margin-left: auto; padding-left: 10px; display: flex; align-items: center; flex-shrink: 0; min-height: 25px; }
+.tc-logo-img { display: block; width: auto; height: auto; max-width: 84px; max-height: 24px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.45)); }
+.tc-mono { width: 25px; height: 25px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.72); display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; letter-spacing: 0; font-weight: var(--fw-bold); text-shadow: 0 1px 1px rgba(0,0,0,0.4); }
+/* Selector de logo en el formulario de tarjeta / deuda */
+.logo-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.logo-prev { min-width: 56px; height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #1e2433; border: 0.5px solid var(--border2); color: #fff; }
+.logo-prev .tc-logo-img { max-height: 28px; }
+.visually-hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .tc-saldo { margin-top: 18px; font-size: var(--fs-title1); line-height: var(--lh-title1); letter-spacing: var(--ls-title1); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
 .tc-saldo small { margin-left: 8px; font-size: var(--fs-footnote); letter-spacing: 0; font-weight: var(--fw-medium); opacity: 0.85; }
 .tc-bar { height: 3px; margin-top: 10px; border-radius: 2px; background: rgba(0,0,0,0.32); box-shadow: 0 0.5px 0 rgba(255,255,255,0.16); overflow: hidden; }
