@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Cambiar código — Proyectos</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .cc { max-width: 460px; margin: 0 auto; padding: 20px 16px 60px; }
+  .cc h1 { font-size: 22px; margin-bottom: 6px; }
+  .cc h2 { font-size: 15px; margin: 0 0 8px; }
+  .cc p { font-size: 13px; line-height: 1.45; color: var(--text2); margin: 0 0 10px; }
+  .paso { background: var(--bg2); border: 1px solid var(--border, #2a2a35); border-radius: 14px; padding: 14px; margin-top: 14px; }
+  .cc input { width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid #33333f; background: var(--bg); color: inherit; font-size: 16px; text-transform: uppercase; }
+  .cc button { width: 100%; padding: 13px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--teal); color: #fff; cursor: pointer; }
+  .cc button.peligro { background: #7a2b2b; }
+  .cc button:disabled { opacity: .35; cursor: default; }
+  .estado { white-space: pre-line; margin-top: 10px !important; }
+  .estado.mal { color: #f7c1c1; }
+  .codigo { font-size: 28px; font-weight: 700; letter-spacing: 3px; text-align: center; margin: 8px 0 12px; user-select: all; }
+</style>
+</head>
+<body>
+<div class="cc">
+  <h1>Cambiar código</h1>
+  <p>Mueve tus datos a un código nuevo. Úsalo si tu código actual quedó a la vista de otras personas.</p>
+  <p><b>Antes de empezar:</b> cierra la app en todos los demás teléfonos. Lo que se guarde con el código viejo mientras haces esto no se pasa.</p>
+
+  <div class="paso">
+    <h2>1. Revisa tus datos</h2>
+    <input type="text" id="viejo" placeholder="Código actual" autocomplete="off" autocapitalize="characters" maxlength="20">
+    <button id="b-revisar" disabled>Revisar</button>
+    <p class="estado" id="e-revisar">Conectando…</p>
+  </div>
+
+  <div class="paso">
+    <h2>2. Guarda un respaldo</h2>
+    <p>Un archivo con todo lo que hay en ese código. Consérvalo y no lo compartas.</p>
+    <button id="b-respaldo" disabled>Descargar respaldo</button>
+  </div>
+
+  <div class="paso">
+    <h2>3. Copia a un código nuevo</h2>
+    <button id="b-copiar" disabled>Copiar a un código nuevo</button>
+    <div id="resultado" hidden>
+      <p class="estado">Tu código nuevo es:</p>
+      <div class="codigo" id="nuevo"></div>
+      <button id="b-portapapeles">Copiar el código</button>
+    </div>
+    <p class="estado" id="e-copiar"></p>
+  </div>
+
+  <div class="paso">
+    <h2>4. Borra los datos del código viejo</h2>
+    <p>Mientras sigan ahí, quien conozca el código viejo puede verlos. Hazlo cuando ya hayas comprobado en la app que todo está con el código nuevo. No se puede deshacer.</p>
+    <input type="text" id="confirmar" placeholder="Escribe otra vez el código viejo" autocomplete="off" autocapitalize="characters" maxlength="20">
+    <button class="peligro" id="b-borrar" disabled>Borrar el código viejo</button>
+    <p class="estado" id="e-borrar"></p>
+  </div>
+
+  <p style="margin-top:18px"><a href="index.html" style="color:var(--teal-light)">← Volver a la app</a></p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCpnwKSXXxUf9J6jpHvxSX7PU79iTE2MGk",
+  authDomain: "organizacion-e7834.firebaseapp.com",
+  projectId: "organizacion-e7834",
+  storageBucket: "organizacion-e7834.firebasestorage.app",
+  messagingSenderId: "432809913762",
+  appId: "1:432809913762:web:cba8cd7583a165379dd6fb"
+};
+/* Todas las colecciones que la app guarda bajo households/{código} */
+const COLECCIONES = ['fz_quincenas', 'fz_deudas', 'fz_metas', 'fz_meta', 'registros', 'neg_productos', 'neg_materiaprima', 'meta'];
+const PENDIENTE = 'cambioCodigo'; // { viejo, nuevo, huella }: permite borrar aunque se recargue la página
+
+const $ = id => document.getElementById(id);
+let db = null;
+let revisado = null; // { codigo, datos }
+
+function decir(id, texto, mal) { $(id).textContent = texto; $(id).classList.toggle('mal', !!mal); }
+function leerPendiente() { try { return JSON.parse(localStorage.getItem(PENDIENTE)); } catch (e) { return null; } }
+function total(datos) { return COLECCIONES.reduce((s, c) => s + Object.keys(datos[c]).length, 0); }
+
+/* Texto estable (claves ordenadas) para comparar dos copias de los mismos datos */
+function estable(v) {
+  if (Array.isArray(v)) return '[' + v.map(estable).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + estable(v[k])).join(',') + '}';
+  return JSON.stringify(v);
+}
+async function huella(datos) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(estable(datos)));
+  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+}
+function codigoNuevo() {
+  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(10)), n => letras[n % 32]).join('');
+}
+const hogar = codigo => db.collection('households').doc(codigo);
+
+/* Siempre del servidor: una copia en caché podría estar incompleta */
+async function leer(codigo) {
+  const datos = {};
+  for (const c of COLECCIONES) {
+    const snap = await hogar(codigo).collection(c).get({ source: 'server' });
+    datos[c] = {};
+    snap.docs.forEach(d => { datos[c][d.id] = d.data(); });
+  }
+  return datos;
+}
+async function enLotes(lista, aplicar) {
+  for (let i = 0; i < lista.length; i += 400) {
+    const lote = db.batch();
+    lista.slice(i, i + 400).forEach(x => aplicar(lote, x));
+    await lote.commit();
+  }
+}
+const documentos = datos => COLECCIONES.flatMap(c => Object.keys(datos[c]).map(id => ({ c, id })));
+
+async function conBoton(boton, estado, tarea) {
+  $(boton).disabled = true;
+  try { await tarea(); }
+  catch (e) {
+    console.error(e);
+    decir(estado, 'No se pudo completar: ' + (e.message || e) + '\nRevisa tu conexión e inténtalo de nuevo.', true);
+  }
+  $(boton).disabled = false;
+}
+
+$('b-revisar').onclick = () => conBoton('b-revisar', 'e-revisar', async () => {
+  const codigo = $('viejo').value.trim().toUpperCase();
+  revisado = null;
+  $('b-respaldo').disabled = true;
+  $('b-copiar').disabled = true;
+  if (codigo.length < 4 || codigo.includes('/')) { decir('e-revisar', 'Escribe tu código actual.', true); return; }
+  decir('e-revisar', 'Leyendo…');
+  const datos = await leer(codigo);
+  if (!total(datos)) { decir('e-revisar', 'No hay datos con ese código. Revísalo.', true); return; }
+  revisado = { codigo, datos };
+  const nombres = {
+    fz_quincenas: 'Quincenas y semanas', fz_deudas: 'Tarjetas y deudas', fz_metas: 'Metas', fz_meta: 'Plantillas y suscripciones',
+    registros: 'Ventas y compras', neg_productos: 'Productos', neg_materiaprima: 'Materia prima', meta: 'Caja de negocios'
+  };
+  decir('e-revisar', COLECCIONES.filter(c => Object.keys(datos[c]).length).map(c => `${nombres[c]}: ${Object.keys(datos[c]).length}`).join('\n'));
+  $('b-respaldo').disabled = false;
+});
+
+$('b-respaldo').onclick = () => {
+  const contenido = JSON.stringify({ codigo: revisado.codigo, fecha: new Date().toISOString(), datos: revisado.datos }, null, 2);
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(new Blob([contenido], { type: 'application/json' }));
+  enlace.download = `respaldo-proyectos-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  $('b-copiar').disabled = false;
+};
+
+$('b-copiar').onclick = () => conBoton('b-copiar', 'e-copiar', async () => {
+  const viejo = revisado.codigo;
+  decir('e-copiar', 'Copiando. No cierres esta página…');
+  const datos = await leer(viejo);
+  const nuevo = codigoNuevo();
+  if (total(await leer(nuevo))) throw new Error('el código nuevo ya tenía datos; vuelve a intentarlo');
+  await enLotes(documentos(datos), (lote, x) => lote.set(hogar(nuevo).collection(x.c).doc(x.id), datos[x.c][x.id]));
+
+  decir('e-copiar', 'Comprobando la copia…');
+  const [copia, original] = [await leer(nuevo), await leer(viejo)];
+  const h = await huella(datos);
+  if (await huella(copia) !== h) throw new Error('la copia no coincide con el original. No se borró nada');
+  if (await huella(original) !== h) throw new Error('alguien cambió datos mientras se copiaban. Cierra la app en los demás teléfonos');
+
+  localStorage.setItem(PENDIENTE, JSON.stringify({ viejo, nuevo, huella: h }));
+  // Este navegador queda conectado al código nuevo
+  ['fzCode', 'negociosCode'].forEach(k => { if (localStorage.getItem(k) === viejo) localStorage.setItem(k, nuevo); });
+  mostrarPendiente();
+  decir('e-copiar', `Listo: ${total(datos)} documentos copiados y comprobados.\nAhora pon este código en la app de cada teléfono (en Finanzas, toca "Sincronizado").`);
+});
+
+$('b-portapapeles').onclick = () => {
+  navigator.clipboard.writeText($('nuevo').textContent)
+    .then(() => decir('e-copiar', 'Código copiado.'))
+    .catch(() => decir('e-copiar', 'No se pudo copiar solo: mantén presionado el código para copiarlo.', true));
+};
+
+$('b-borrar').onclick = () => conBoton('b-borrar', 'e-borrar', async () => {
+  const p = leerPendiente();
+  if (!p) { decir('e-borrar', 'Primero copia tus datos (paso 3).', true); return; }
+  if ($('confirmar').value.trim().toUpperCase() !== p.viejo) { decir('e-borrar', 'Ese no es el código viejo.', true); return; }
+  decir('e-borrar', 'Comprobando…');
+  const [viejos, nuevos] = [await leer(p.viejo), await leer(p.nuevo)];
+  if (await huella(viejos) !== p.huella) {
+    decir('e-borrar', 'No se borró nada: el código viejo cambió después de la copia. Vuelve a empezar desde el paso 1.', true);
+    return;
+  }
+  if (documentos(viejos).some(x => !(x.id in nuevos[x.c]))) {
+    decir('e-borrar', 'No se borró nada: al código nuevo le faltan datos. Vuelve a empezar desde el paso 1.', true);
+    return;
+  }
+  if (!confirm(`Se borrarán para siempre ${total(viejos)} documentos del código ${p.viejo}. ¿Continuar?`)) { decir('e-borrar', ''); return; }
+  await enLotes(documentos(viejos), (lote, x) => lote.delete(hogar(p.viejo).collection(x.c).doc(x.id)));
+  if (total(await leer(p.viejo))) throw new Error('quedaron datos sin borrar');
+  localStorage.removeItem(PENDIENTE);
+  $('confirmar').value = '';
+  decir('e-borrar', 'Borrado. El código viejo ya no tiene datos.');
+});
+
+function mostrarPendiente() {
+  const p = leerPendiente();
+  if (!p) return;
+  $('resultado').hidden = false;
+  $('nuevo').textContent = p.nuevo;
+  $('b-borrar').disabled = false;
+}
+
+(async () => {
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    await firebase.auth().signInAnonymously();
+    db = firebase.firestore();
+    $('b-revisar').disabled = false;
+    decir('e-revisar', '');
+    mostrarPendiente();
+  } catch (e) {
+    console.error(e);
+    decir('e-revisar', 'No se pudo conectar. Revisa tu internet y recarga la página.', true);
+  }
+})();
+</script>
+</body>
+</html>

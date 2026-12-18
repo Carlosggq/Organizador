@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Proyectos">
 <meta name="theme-color" content="#0f0f14">
@@ -11,25 +12,48 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
+<script src="ui.js"></script>
+<style>
+/* Estilos propios de Finanzas (usan la paleta de style.css) */
+.fz-help { font-size:11px; color:var(--text2); margin:-4px 2px 10px; line-height:1.45; }
+.fz-error { display:none; font-size:11.5px; color:var(--red-light); margin:-4px 2px 10px; }
+.fz-error.show { display:block; }
+.modal .field > .fz-error { margin:6px 2px 0; }
+.modal input.fz-invalid, .modal select.fz-invalid { border:1px solid var(--red-light); }
+.fz-section { font-size:11px; color:var(--teal-light); text-transform:uppercase; letter-spacing:.6px; font-weight:600; margin:14px 0 10px; padding-top:12px; border-top:0.5px solid var(--border); }
+.fz-section.first { border-top:none; padding-top:0; margin-top:0; }
+.fz-row2 { display:flex; gap:8px; }
+.fz-row2 > div { flex:1; min-width:0; }
+.fz-toggle-row { display:flex; align-items:center; gap:10px; font-size:12px; color:var(--text2); margin:8px 2px 10px; }
+.fz-check-row { display:flex; align-items:center; gap:10px; font-size:13px; padding:6px 2px; }
+.modal .fz-check-row input { width:18px; height:18px; margin:0; padding:0; flex-shrink:0; -webkit-appearance:auto; appearance:auto; }
+.fz-card-title { display:block; font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+/* Botones de ancho completo dentro de un modal (agregar, cancelar edición, generar código) */
+.modal > .btn-block, .modal > div > .btn-block { margin-bottom:8px; }
+/* Resumen de metas: toda la tarjeta es un botón */
+.fz-metas-card { display:block; width:100%; text-align:left; font-size:inherit; cursor:pointer; }
+.fz-metas-card:active { background:var(--bg3); }
+.fz-metas-card .fz-gasto-track, .fz-metas-card .fz-gasto-fill, .fz-meta-mini { display:block; }
+.fz-meta-mini { margin-top:8px; }
+/* Frases dentro de .facts: las cifras van en la misma línea */
+.facts .fz-frase b { display:inline; font-size:inherit; }
+/* Nombre del mes con su rango: es información, no un botón */
+.period-info { cursor:default; }
+.period-info:active { background:transparent; }
+</style>
 </head>
 <body>
 <div class="proj-drawer-overlay" id="proj-drawer-overlay" onclick="closeProjectDrawer()"></div>
 <div class="proj-drawer" id="proj-drawer">
   <div class="proj-drawer-head">
     <h2>Proyectos</h2>
-    <button class="proj-drawer-close" onclick="closeProjectDrawer()">&#10005;</button>
+    <button type="button" class="proj-drawer-close" onclick="closeProjectDrawer()" aria-label="Cerrar menú"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <a href="index.html" class="proj-drawer-item">
     <div class="proj-drawer-icon" style="background:var(--bg3);color:var(--text2)">
       <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
     </div>
     <span class="proj-drawer-label">Inicio</span>
-  </a>
-  <a href="organizacion.html" class="proj-drawer-item">
-    <div class="proj-drawer-icon" style="background:var(--teal2);color:var(--teal-light)">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-    </div>
-    <span class="proj-drawer-label">Organización</span>
   </a>
   <a href="negocios.html" class="proj-drawer-item">
     <div class="proj-drawer-icon" style="background:var(--blue);color:var(--blue-light)">
@@ -54,19 +78,19 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
   <div class="screen active" id="screen-fz-quincena">
     <div class="header">
       <div class="header-left">
-        <button class="hamburger-btn" onclick="openProjectDrawer()" aria-label="Menu">
+        <button type="button" class="hamburger-btn" onclick="openProjectDrawer()" aria-label="Menú">
           <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
         <h1>Finanzas</h1>
-        <p id="fz-quincena-subtitle">Presupuesto quincenal</p>
+        <p id="fz-quincena-subtitle">Gastos del mes</p>
       </div>
       <div class="header-right" id="fz-sync-chip"></div>
     </div>
     <div class="scroll-content">
-      <div style="text-align:right;margin-bottom:8px">
-        <span onclick="openPlantillaModal()" style="font-size:11.5px;color:var(--text3);cursor:pointer;text-decoration:underline">Editar plantillas</span>
-      </div>
       <div id="fz-quincena-content"></div>
+    </div>
+    <div class="fab-dock">
+      <button type="button" class="fab" id="fz-fab-quincena"></button>
     </div>
     <nav class="nav-bar" id="fz-nav1"></nav>
   </div>
@@ -75,7 +99,7 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
   <div class="screen" id="screen-fz-tarjetas">
     <div class="header">
       <div class="header-left">
-        <button class="hamburger-btn" onclick="openProjectDrawer()" aria-label="Menu">
+        <button type="button" class="hamburger-btn" onclick="openProjectDrawer()" aria-label="Menú">
           <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
         <h1>Tarjetas y deudas</h1>
@@ -86,14 +110,42 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
     <div class="scroll-content">
       <div id="fz-tarjetas-content"></div>
     </div>
+    <div class="fab-dock">
+      <button type="button" class="fab" onclick="openDeudaModal(null,'tarjeta')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tarjeta
+      </button>
+    </div>
     <nav class="nav-bar" id="fz-nav2"></nav>
+  </div>
+
+  <!-- SCREEN: SUSCRIPCIONES -->
+  <div class="screen" id="screen-fz-suscripciones">
+    <div class="header">
+      <div class="header-left">
+        <button type="button" class="hamburger-btn" onclick="openProjectDrawer()" aria-label="Menú">
+          <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1>Suscripciones</h1>
+        <p>Pagos que se repiten, casi siempre con tarjeta</p>
+      </div>
+      <div class="header-right" id="fz-sync-chip4"></div>
+    </div>
+    <div class="scroll-content">
+      <div id="fz-sus-content"></div>
+    </div>
+    <div class="fab-dock">
+      <button type="button" class="fab" onclick="openSusModal(null)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Suscripción
+      </button>
+    </div>
+    <nav class="nav-bar" id="fz-nav4"></nav>
   </div>
 
   <!-- SCREEN: PLAN -->
   <div class="screen" id="screen-fz-plan">
     <div class="header">
       <div class="header-left">
-        <button class="hamburger-btn" onclick="openProjectDrawer()" aria-label="Menu">
+        <button type="button" class="hamburger-btn" onclick="openProjectDrawer()" aria-label="Menú">
           <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
         <h1>Metas de ahorro</h1>
@@ -103,7 +155,11 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
     </div>
     <div class="scroll-content">
       <div id="fz-plan-content"></div>
-      <button class="fz-add-gasto-btn" onclick="openMetaModal(null)">+ Agregar apartado</button>
+    </div>
+    <div class="fab-dock">
+      <button type="button" class="fab" onclick="openMetaModal(null)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Meta
+      </button>
     </div>
     <nav class="nav-bar" id="fz-nav3"></nav>
   </div>
@@ -113,16 +169,16 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
 <!-- PLANTILLAS MODAL -->
 <div class="modal-overlay" id="plantilla-modal-overlay">
   <div class="modal">
-    <h3>Plantillas de quincena</h3>
+    <h3>Plantillas del mes</h3>
+    <p class="field-help" style="margin:-4px 0 10px">Al empezar un mes se juntan "Del 15" y "Del 30".</p>
     <div class="biz-tabs" style="margin-bottom:12px">
-      <div class="biz-tab active" id="pt-tab-p15" onclick="switchPlantillaTab('p15')">Del 15</div>
-      <div class="biz-tab" id="pt-tab-p30" onclick="switchPlantillaTab('p30')">Del 30</div>
-      <div class="biz-tab" id="pt-tab-semanal" onclick="switchPlantillaTab('semanal')">Semanal</div>
+      <button type="button" class="biz-tab active" id="pt-tab-p15" onclick="switchPlantillaTab('p15')">Del 15</button>
+      <button type="button" class="biz-tab" id="pt-tab-p30" onclick="switchPlantillaTab('p30')">Del 30</button>
     </div>
     <div id="plantilla-list" style="max-height:50vh;overflow-y:auto;margin-bottom:10px"></div>
-    <button class="fz-add-gasto-btn" onclick="openPlantillaItemModal(null)">+ Agregar concepto a la plantilla</button>
+    <button type="button" class="btn btn-add btn-block" onclick="openPlantillaItemModal(null)">Agregar concepto a la plantilla</button>
     <div class="modal-btns">
-      <button class="btn btn-confirm" onclick="closePlantillaModal()" style="grid-column:1/-1">Listo</button>
+      <button type="button" class="btn btn-confirm" onclick="closePlantillaModal()">Listo</button>
     </div>
   </div>
 </div>
@@ -131,26 +187,46 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
 <div class="modal-overlay" id="plantilla-item-modal-overlay">
   <div class="modal">
     <h3 id="plantilla-item-modal-title">Concepto de plantilla</h3>
-    <select id="pi-tipo">
-      <option value="Fijos">G. Fijos</option>
-      <option value="Variables">G. Variables</option>
-      <option value="Ocio">Ocio</option>
-      <option value="Ahorro">Ahorro</option>
-    </select>
-    <input type="text" id="pi-concepto" placeholder="Concepto" maxlength="40">
-    <input type="number" id="pi-presupuestado" placeholder="Presupuestado ($)" inputmode="decimal" step="0.01" min="0">
-    <select id="pi-formapago" onchange="updatePlantillaItemVisibility()">
-      <option value="efectivo">Efectivo / cuenta</option>
-      <option value="cargo">Cargo a tarjeta (sube el saldo)</option>
-      <option value="pago">Pago a tarjeta/deuda (baja el saldo)</option>
-    </select>
-    <select id="pi-vincular" style="display:none">
-      <option value="">Elige tarjeta/deuda</option>
-    </select>
-    <p style="font-size:11px;color:var(--text3);margin:-4px 2px 10px;">Se vincula por nombre: cada vez que crees una quincena con esta plantilla, el concepto queda listo con esta forma de pago — solo aplica cuando lo marques "pagado".</p>
+    <div class="field">
+      <label class="field-label" for="pi-concepto">Concepto</label>
+      <input type="text" id="pi-concepto" placeholder="Ej. Renta, Telcel..." maxlength="40">
+    </div>
+    <div class="field">
+      <label class="field-label" for="pi-monto">Monto ($)</label>
+      <input type="number" id="pi-monto" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+    </div>
+    <div class="field">
+      <label class="field-label" for="pi-formapago">¿Cómo se paga?</label>
+      <select id="pi-formapago" onchange="updatePlantillaItemVisibility()">
+        <option value="efectivo">Efectivo / cuenta</option>
+        <option value="cargo">Cargo a tarjeta (sube el saldo)</option>
+        <option value="pago">Pago a tarjeta/deuda (baja el saldo)</option>
+      </select>
+    </div>
+    <div id="pi-tarjeta-fields" style="display:none">
+      <div class="field">
+        <label class="field-label" for="pi-categoria">Categoría de tarjeta</label>
+        <select id="pi-categoria" onchange="filtrarTarjetas('pi-categoria','pi-vincular',null,true)"></select>
+      </div>
+      <div class="field">
+        <label class="field-label" for="pi-vincular">Tarjeta</label>
+        <select id="pi-vincular"></select>
+      </div>
+      <p class="fz-help">Se vincula por nombre: cada vez que empieces un mes con esta plantilla, el concepto queda listo con esta forma de pago. Solo aplica cuando lo marques pagado.</p>
+    </div>
+    <div class="field">
+      <label class="field-label" for="pi-tipo">Categoría (opcional)</label>
+      <select id="pi-tipo">
+        <option value="">Sin categoría</option>
+        <option value="Fijos">G. Fijos</option>
+        <option value="Variables">G. Variables</option>
+        <option value="Ocio">Ocio</option>
+        <option value="Ahorro">Ahorro</option>
+      </select>
+    </div>
     <div class="modal-btns">
-      <button class="btn btn-cancel" onclick="closePlantillaItemModal()">Cancelar</button>
-      <button class="btn btn-confirm" onclick="confirmPlantillaItem()">Guardar</button>
+      <button type="button" class="btn btn-cancel" onclick="closePlantillaItemModal()">Cancelar</button>
+      <button type="button" class="btn btn-confirm" onclick="confirmPlantillaItem()">Guardar</button>
     </div>
   </div>
 </div>
@@ -158,21 +234,46 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
 <!-- META DE AHORRO MODAL -->
 <div class="modal-overlay" id="meta-modal-overlay">
   <div class="modal">
-    <h3 id="meta-modal-title">Apartado de ahorro</h3>
-    <input type="text" id="m-nombre" placeholder="Nombre (ej. Vacaciones)" maxlength="30">
-    <input type="number" id="m-meta" placeholder="Meta ($) — opcional" inputmode="decimal" step="0.01" min="0">
-    <p style="font-size:11px;color:var(--text3);margin:-4px 2px 10px;">Se alimenta de conceptos tipo "Ahorro" que vincules en Quincena.</p>
-    <input type="text" id="m-donde" placeholder="¿Dónde está guardado? (ej. Nu, Cuenta Didi)" maxlength="40">
-    <select id="m-color">
-      <option value="teal">Verde metálico</option>
-      <option value="blue">Azul metálico</option>
-      <option value="orange">Naranja metálico</option>
-      <option value="red">Rojo</option>
-      <option value="purple">Morado</option>
-    </select>
+    <h3 id="meta-modal-title">Meta de ahorro</h3>
+    <div class="field">
+      <label class="field-label" for="m-nombre">Nombre</label>
+      <input type="text" id="m-nombre" placeholder="Ej. Vacaciones" maxlength="30">
+    </div>
+    <div class="field" id="m-meta-field">
+      <label class="field-label" for="m-meta">Monto objetivo (opcional)</label>
+      <input type="number" id="m-meta" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+      <p class="field-help">Avanza con los gastos en efectivo que ligues a esta meta y con las aportaciones manuales.</p>
+    </div>
+    <div id="m-debt-fields" style="display:none">
+      <span class="field-label">Tarjetas o deudas que quieres liquidar</span>
+      <div id="m-deudas" style="max-height:22vh;overflow-y:auto;margin-bottom:10px"></div>
+      <div class="field">
+        <label class="field-label" for="m-objetivo-inicial">Deuda total al empezar ($)</label>
+        <input type="number" id="m-objetivo-inicial" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+        <p class="field-help">Si lo dejas vacío se usa el saldo actual de las elegidas.</p>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="m-fecha">Fecha objetivo (opcional)</label>
+      <input type="date" id="m-fecha">
+    </div>
+    <div class="field">
+      <label class="field-label" for="m-donde">¿Dónde está guardado? (opcional)</label>
+      <input type="text" id="m-donde" placeholder="Ej. Nu, Cuenta Didi" maxlength="40">
+    </div>
+    <div class="field">
+      <label class="field-label" for="m-color">Color</label>
+      <select id="m-color">
+        <option value="teal">Verde metálico</option>
+        <option value="blue">Azul metálico</option>
+        <option value="orange">Naranja metálico</option>
+        <option value="red">Rojo</option>
+        <option value="purple">Morado</option>
+      </select>
+    </div>
     <div class="modal-btns">
-      <button class="btn btn-cancel" onclick="closeMetaModal()">Cancelar</button>
-      <button class="btn btn-confirm" onclick="confirmMeta()">Guardar</button>
+      <button type="button" class="btn btn-cancel" onclick="closeMetaModal()">Cancelar</button>
+      <button type="button" class="btn btn-confirm" onclick="confirmMeta()">Guardar</button>
     </div>
   </div>
 </div>
@@ -180,14 +281,21 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
 <!-- INGRESO EXTRA MODAL -->
 <div class="modal-overlay" id="ingreso-extra-modal-overlay">
   <div class="modal">
-    <h3>Ingresos extra de esta quincena</h3>
+    <h3>Ingresos extra del mes</h3>
     <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Bonos, pagos que te debían, etc. — se suman a tu ingreso fijo sin modificarlo.</p>
     <div id="ingreso-extra-list" style="max-height:35vh;overflow-y:auto;margin-bottom:10px"></div>
-    <input type="text" id="ie-nombre" placeholder="Ej. Bono, Pago pendiente..." maxlength="30">
-    <input type="number" id="ie-monto" placeholder="Monto ($)" inputmode="decimal" step="0.01" min="0">
-    <button class="fz-add-gasto-btn" onclick="addIngresoExtra()">+ Agregar ingreso extra</button>
+    <div class="field">
+      <label class="field-label" for="ie-nombre">Concepto</label>
+      <input type="text" id="ie-nombre" placeholder="Ej. Bono, Pago pendiente..." maxlength="30">
+    </div>
+    <div class="field">
+      <label class="field-label" for="ie-monto">Monto ($)</label>
+      <input type="number" id="ie-monto" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+    </div>
+    <button type="button" class="btn btn-add btn-block" id="ie-btn" onclick="addIngresoExtra()">Agregar ingreso extra</button>
+    <button type="button" class="btn btn-secondary btn-block" id="ie-cancel" style="display:none" onclick="resetIngresoExtraForm()">Cancelar edición</button>
     <div class="modal-btns">
-      <button class="btn btn-confirm" onclick="closeIngresoExtraModal()" style="grid-column:1/-1">Listo</button>
+      <button type="button" class="btn btn-confirm" onclick="closeIngresoExtraModal()">Listo</button>
     </div>
   </div>
 </div>
@@ -196,21 +304,36 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
 <div class="modal-overlay" id="quincena-modal-overlay">
   <div class="modal">
     <h3 id="quincena-modal-title">Quincena</h3>
-    <input type="text" id="q-label" placeholder="Etiqueta (ej. 30 Jul - 15 Ago)" maxlength="40">
-    <input type="date" id="q-inicio">
-    <input type="date" id="q-fin">
-    <input type="number" id="q-ingresos" placeholder="Ingresos ($)" inputmode="decimal" step="0.01" min="0">
-    <p style="font-size:11px;color:var(--text3);margin:-4px 2px 8px">"Mis ahorros" ya no se captura aquí — se calcula solo sumando los conceptos que marques tipo "Ahorro" en la quincena.</p>
-    <select id="q-fuente" style="margin:8px 0 10px">
-      <option value="auto">Detectar plantilla automático (según fecha)</option>
-      <option value="p15">Usar plantilla "Del 15"</option>
-      <option value="p30">Usar plantilla "Del 30"</option>
-      <option value="anterior">Copiar de la quincena anterior</option>
-      <option value="vacia">Empezar vacía</option>
-    </select>
+    <div class="field">
+      <label class="field-label" for="q-label">Etiqueta</label>
+      <input type="text" id="q-label" placeholder="Ej. Diciembre 2026" maxlength="40">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label" for="q-inicio">Desde</label>
+        <input type="date" id="q-inicio">
+      </div>
+      <div class="field">
+        <label class="field-label" for="q-fin">Hasta</label>
+        <input type="date" id="q-fin">
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="q-ingresos">Ingresos ($)</label>
+      <input type="number" id="q-ingresos" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+      <p class="field-help">"Mis ahorros" no se captura aquí: se calcula solo sumando los conceptos que marques tipo "Ahorro".</p>
+    </div>
+    <div class="field">
+      <label class="field-label" for="q-fuente">Empezar con</label>
+      <select id="q-fuente">
+        <option value="anterior">Copiar del mes anterior</option>
+        <option value="plantillas">Usar plantillas (Del 30 + Del 15 juntas)</option>
+        <option value="vacia">Empezar vacío</option>
+      </select>
+    </div>
     <div class="modal-btns">
-      <button class="btn btn-cancel" onclick="closeQuincenaModal()">Cancelar</button>
-      <button class="btn btn-confirm" onclick="confirmQuincena()">Guardar</button>
+      <button type="button" class="btn btn-cancel" onclick="closeQuincenaModal()">Cancelar</button>
+      <button type="button" class="btn btn-confirm" onclick="confirmQuincena()">Guardar</button>
     </div>
   </div>
 </div>
@@ -219,38 +342,68 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
 <div class="modal-overlay" id="gasto-modal-overlay">
   <div class="modal">
     <h3 id="gasto-modal-title">Nuevo concepto</h3>
-    <select id="g-tipo">
-      <option value="Fijos">G. Fijos</option>
-      <option value="Variables">G. Variables</option>
-      <option value="Ocio">Ocio</option>
-      <option value="Ahorro">Ahorro</option>
-    </select>
-    <input type="text" id="g-concepto" placeholder="Concepto (ej. Telcel, Renta...)" maxlength="40">
-    <input type="number" id="g-presupuestado" placeholder="Presupuestado ($)" inputmode="decimal" step="0.01" min="0">
-    <label style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text2);margin:8px 2px;">
+    <div class="field">
+      <label class="field-label" for="g-concepto">Concepto</label>
+      <input type="text" id="g-concepto" placeholder="Ej. Telcel, Renta..." maxlength="40">
+    </div>
+    <div class="field">
+      <label class="field-label" for="g-monto">Monto ($)</label>
+      <input type="number" id="g-monto" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+    </div>
+    <p class="fz-help" id="g-monto-note" style="display:none"></p>
+    <p class="fz-help" id="g-acumulador-note" style="display:none">El monto se calcula solo, sumando los mini-gastos que agregues desde la lista (botón "Mini-gasto").</p>
+    <div class="field">
+      <label class="field-label" for="g-formapago">¿Cómo se paga?</label>
+      <select id="g-formapago" onchange="updateGastoTarjetaVisibility()">
+        <option value="efectivo">Efectivo / cuenta</option>
+        <option value="cargo">Cargo a tarjeta (sube el saldo de esa tarjeta)</option>
+        <option value="pago">Pago a tarjeta (baja el saldo de esa tarjeta)</option>
+      </select>
+    </div>
+    <div id="g-tarjeta-fields" style="display:none">
+      <div class="field">
+        <label class="field-label" for="g-categoria">Categoría de tarjeta</label>
+        <select id="g-categoria" onchange="filtrarTarjetas('g-categoria','g-tarjetaid'); updateGastoTarjetaVisibility()"></select>
+      </div>
+      <div class="field">
+        <label class="field-label" for="g-tarjetaid">Tarjeta</label>
+        <select id="g-tarjetaid" onchange="updateGastoTarjetaVisibility()"></select>
+      </div>
+      <p class="fz-help" id="g-sin-tarjetas" style="display:none">Primero agrega una tarjeta o deuda en la pestaña "Tarjetas".</p>
+    </div>
+    <p class="fz-help" id="g-vinculo-note" style="display:none"></p>
+    <div id="g-capital-fields" style="display:none">
+      <div class="field">
+        <label class="field-label" for="g-capital">Va a capital ($)</label>
+        <input type="number" id="g-capital" placeholder="Vacío = todo a capital" inputmode="decimal" step="0.01" min="0">
+        <p class="field-help">El resto del pago se cuenta como interés (informativo). Si lo dejas vacío, todo el pago baja el saldo (capital).</p>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="g-tipo">Categoría (opcional)</label>
+      <select id="g-tipo">
+        <option value="">Sin categoría</option>
+        <option value="Fijos">G. Fijos</option>
+        <option value="Variables">G. Variables</option>
+        <option value="Ocio">Ocio</option>
+        <option value="Ahorro">Ahorro</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="field-label" for="g-metaahorro">Meta de ahorro</label>
+      <select id="g-metaahorro" style="display:none"></select>
+    </div>
+    <label class="fz-toggle-row">
+      <span class="toggle"><input type="checkbox" id="g-pagado"><span class="toggle-slider"></span></span>
+      Ya está pagado (si no, queda como pendiente)
+    </label>
+    <label class="fz-toggle-row">
       <span class="toggle"><input type="checkbox" id="g-acumulador" onchange="updateGastoAcumuladorVisibility()"><span class="toggle-slider"></span></span>
       Es acumulador (voy sumando mini-gastos, ej. Semana 1/2)
     </label>
-    <input type="number" id="g-gastado" placeholder="Gastado ($)" inputmode="decimal" step="0.01" min="0">
-    <p id="g-acumulador-note" style="display:none;font-size:11px;color:var(--text3);margin:-4px 2px 8px">El gastado se calcula solo, sumando los mini-gastos que agregues desde la lista (ícono "+").</p>
-    <select id="g-formapago" onchange="updateGastoTarjetaVisibility()">
-      <option value="efectivo">Efectivo / cuenta</option>
-      <option value="cargo">Cargo a tarjeta (sube el saldo de esa tarjeta)</option>
-      <option value="pago">Pago a tarjeta (baja el saldo de esa tarjeta)</option>
-    </select>
-    <select id="g-tarjetaid" style="display:none" onchange="updateGastoTarjetaVisibility()"></select>
-    <div id="g-capital-fields" style="display:none">
-      <input type="number" id="g-capital" placeholder="Va a capital ($) — vacío = todo a capital" inputmode="decimal" step="0.01" min="0">
-      <p style="font-size:11px;color:var(--text3);margin:-4px 2px 8px">El resto del pago se cuenta como interés (informativo). Si lo dejas vacío, todo el pago baja el saldo (capital).</p>
-    </div>
-    <select id="g-metaahorro" style="display:none"></select>
-    <label style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text2);margin:8px 2px 10px;">
-      <span class="toggle"><input type="checkbox" id="g-pagado"><span class="toggle-slider"></span></span>
-      Ya está pagado
-    </label>
     <div class="modal-btns">
-      <button class="btn btn-cancel" onclick="closeGastoModal()">Cancelar</button>
-      <button class="btn btn-confirm" onclick="confirmGasto()">Guardar</button>
+      <button type="button" class="btn btn-cancel" onclick="closeGastoModal()">Cancelar</button>
+      <button type="button" class="btn btn-confirm" onclick="confirmGasto()">Guardar</button>
     </div>
   </div>
 </div>
@@ -260,11 +413,18 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
   <div class="modal">
     <h3 id="mini-modal-title">Mini-gastos</h3>
     <div id="mini-list" style="max-height:40vh;overflow-y:auto;margin-bottom:10px"></div>
-    <input type="text" id="mini-nombre" placeholder="Ej. Tacos, Súper, Uber..." maxlength="30">
-    <input type="number" id="mini-monto" placeholder="Monto ($)" inputmode="decimal" step="0.01" min="0">
-    <button class="fz-add-gasto-btn" onclick="addMiniConcepto()">+ Agregar mini-gasto</button>
+    <div class="field">
+      <label class="field-label" for="mini-nombre">Concepto</label>
+      <input type="text" id="mini-nombre" placeholder="Ej. Tacos, Súper, Uber..." maxlength="30">
+    </div>
+    <div class="field">
+      <label class="field-label" for="mini-monto">Monto ($)</label>
+      <input type="number" id="mini-monto" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+    </div>
+    <button type="button" class="btn btn-add btn-block" id="mini-btn" onclick="addMiniConcepto()">Agregar mini-gasto</button>
+    <button type="button" class="btn btn-secondary btn-block" id="mini-cancel" style="display:none" onclick="resetMiniForm()">Cancelar edición</button>
     <div class="modal-btns">
-      <button class="btn btn-confirm" onclick="closeMiniModal()" style="grid-column:1/-1">Listo</button>
+      <button type="button" class="btn btn-confirm" onclick="closeMiniModal()">Listo</button>
     </div>
   </div>
 </div>
@@ -276,17 +436,29 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
     <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Cada fila es un pago programado. "Registrar pago programado" va tomando las filas en orden y las reparte en capital, interés y extras automáticamente.</p>
     <div id="amort-list" style="max-height:35vh;overflow-y:auto;margin-bottom:10px"></div>
     <div id="amort-plantilla-row" style="display:none;margin-bottom:10px">
-      <button class="fz-add-gasto-btn" onclick="cargarPlantillaMarch2020()">Usar plantilla de Compra March 2020 (22 pagos)</button>
+      <button type="button" class="btn btn-secondary btn-block" onclick="cargarPlantillaMarch2020()">Usar plantilla de Compra March 2020 (22 pagos)</button>
     </div>
-    <input type="date" id="am-fecha">
-    <input type="number" id="am-capital" placeholder="Capital ($)" inputmode="decimal" step="0.01" min="0">
-    <input type="number" id="am-interes" placeholder="Interés ($)" inputmode="decimal" step="0.01" min="0">
-    <input type="number" id="am-gps" placeholder="GPS / extra recurrente ($) — opcional" inputmode="decimal" step="0.01" min="0">
-    <input type="number" id="am-iva" placeholder="IVA ($) — opcional" inputmode="decimal" step="0.01" min="0">
-    <input type="number" id="am-comision" placeholder="Comisión ($) — opcional" inputmode="decimal" step="0.01" min="0">
-    <button class="fz-add-gasto-btn" onclick="addAmortRow()">+ Agregar pago programado</button>
+    <p class="fz-help" id="am-nota" style="display:none"></p>
+    <div class="field">
+      <label class="field-label" for="am-fecha">Fecha del pago</label>
+      <input type="date" id="am-fecha">
+    </div>
+    <div class="field-row">
+      <div class="field"><label class="field-label" for="am-capital">Capital ($)</label><input type="number" id="am-capital" placeholder="0.00" inputmode="decimal" step="0.01" min="0"></div>
+      <div class="field"><label class="field-label" for="am-interes">Interés ($)</label><input type="number" id="am-interes" placeholder="0.00" inputmode="decimal" step="0.01" min="0"></div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="am-gps">GPS / extra recurrente ($, opcional)</label>
+      <input type="number" id="am-gps" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+    </div>
+    <div class="field-row">
+      <div class="field"><label class="field-label" for="am-iva">IVA ($, opcional)</label><input type="number" id="am-iva" placeholder="0.00" inputmode="decimal" step="0.01" min="0"></div>
+      <div class="field"><label class="field-label" for="am-comision">Comisión ($, opcional)</label><input type="number" id="am-comision" placeholder="0.00" inputmode="decimal" step="0.01" min="0"></div>
+    </div>
+    <button type="button" class="btn btn-add btn-block" id="am-btn" onclick="addAmortRow()">Agregar pago programado</button>
+    <button type="button" class="btn btn-secondary btn-block" id="am-cancel" style="display:none" onclick="resetAmortForm()">Cancelar edición</button>
     <div class="modal-btns">
-      <button class="btn btn-confirm" onclick="closeAmortModal()" style="grid-column:1/-1">Listo</button>
+      <button type="button" class="btn btn-confirm" onclick="closeAmortModal()">Listo</button>
     </div>
   </div>
 </div>
@@ -297,11 +469,18 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
     <h3 id="deuda-extra-modal-title">Gastos extra</h3>
     <p style="font-size:11px;color:var(--text3);margin-bottom:10px">No baja el saldo del préstamo — es un acumulado aparte para ver cuánto llevas gastado en total (GPS, comisión, tapetes, verificación...).</p>
     <div id="deuda-extra-list" style="max-height:40vh;overflow-y:auto;margin-bottom:10px"></div>
-    <input type="text" id="de-nombre" placeholder="Ej. GPS, Comisión, Tapetes..." maxlength="30">
-    <input type="number" id="de-monto" placeholder="Monto ($)" inputmode="decimal" step="0.01" min="0">
-    <button class="fz-add-gasto-btn" onclick="addDeudaExtra()">+ Agregar gasto extra</button>
+    <div class="field">
+      <label class="field-label" for="de-nombre">Concepto</label>
+      <input type="text" id="de-nombre" placeholder="Ej. GPS, Comisión, Tapetes..." maxlength="30">
+    </div>
+    <div class="field">
+      <label class="field-label" for="de-monto">Monto ($)</label>
+      <input type="number" id="de-monto" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+    </div>
+    <button type="button" class="btn btn-add btn-block" id="de-btn" onclick="addDeudaExtra()">Agregar gasto extra</button>
+    <button type="button" class="btn btn-secondary btn-block" id="de-cancel" style="display:none" onclick="resetDeudaExtraForm()">Cancelar edición</button>
     <div class="modal-btns">
-      <button class="btn btn-confirm" onclick="closeDeudaExtraModal()" style="grid-column:1/-1">Listo</button>
+      <button type="button" class="btn btn-confirm" onclick="closeDeudaExtraModal()">Listo</button>
     </div>
   </div>
 </div>
@@ -310,34 +489,169 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
 <div class="modal-overlay" id="deuda-modal-overlay">
   <div class="modal">
     <h3 id="deuda-modal-title">Tarjeta / deuda</h3>
-    <input type="text" id="d-nombre" placeholder="Nombre (ej. Banamex, Klar...)" maxlength="30">
-    <select id="d-tipo" onchange="updateDeudaTipoVisibility()">
-      <option value="tarjeta">Tarjeta de crédito propia</option>
-      <option value="deuda">Deuda</option>
-      <option value="automotriz">Automotriz</option>
-      <option value="hipotecario">Hipotecario</option>
-    </select>
-    <input type="number" id="d-saldoinicial" placeholder="Saldo inicial ($)" inputmode="decimal" step="0.01" min="0">
-    <p style="font-size:11px;color:var(--text3);margin:-4px 2px 10px;">Es tu punto de partida (checkpoint). A partir de aquí, el saldo real sube con cada "Cargo a tarjeta" y baja con cada "Pago a tarjeta" que registres en Quincena — no necesitas volver a capturarlo a mano.</p>
-    <div id="d-deuda-acum-fields">
-      <input type="number" id="d-acumcapital" placeholder="Ya pagado a capital antes de la app ($)" inputmode="decimal" step="0.01" min="0">
-      <input type="number" id="d-acuminteres" placeholder="Ya pagado a interés antes de la app ($)" inputmode="decimal" step="0.01" min="0">
-      <p style="font-size:11px;color:var(--text3);margin:-4px 2px 10px;">Punto de partida de "Pagado acumulado" — lo que ya abonaste antes de usar la app. De aquí en adelante se va sumando solo con cada "Pago a deuda" que marques pagado.</p>
+
+    <div class="fz-section first">1. ¿Qué es?</div>
+    <div class="field">
+      <label class="field-label" for="d-tipo">Tipo</label>
+      <select id="d-tipo" onchange="updateDeudaTipoVisibility()">
+        <option value="tarjeta">Tarjeta de crédito propia</option>
+        <option value="deuda">Deuda</option>
+        <option value="automotriz">Automotriz</option>
+        <option value="hipotecario">Hipotecario</option>
+      </select>
+      <p class="field-help" id="d-tipo-help"></p>
     </div>
-    <input type="number" id="d-limite" placeholder="Límite de crédito ($) — opcional" inputmode="decimal" step="0.01" min="0">
-    <input type="number" id="d-corte" placeholder="Día de corte (1-31) — opcional" inputmode="numeric" min="1" max="31">
-    <input type="number" id="d-diapago" placeholder="Día límite de pago (1-31) — opcional" inputmode="numeric" min="1" max="31">
-    <input type="number" id="d-interes" placeholder="Tasa de interés (%) — opcional" inputmode="decimal" step="0.01" min="0">
-    <select id="d-color">
-      <option value="red">Rojo (default)</option>
-      <option value="blue">Azul metálico</option>
-      <option value="orange">Naranja metálico</option>
-      <option value="teal">Verde/teal</option>
-      <option value="purple">Morado</option>
-    </select>
+    <div class="field">
+      <label class="field-label" for="d-nombre">Nombre *</label>
+      <input type="text" id="d-nombre" placeholder="Ej. Banamex, Klar..." maxlength="30" oninput="marcarError('d-nombre','')">
+      <p class="fz-error" id="err-d-nombre"></p>
+    </div>
+    <div class="field">
+      <label class="field-label" for="d-color">Color</label>
+      <select id="d-color">
+        <option value="red">Rojo (default)</option>
+        <option value="blue">Azul metálico</option>
+        <option value="orange">Naranja metálico</option>
+        <option value="teal">Verde/teal</option>
+        <option value="purple">Morado</option>
+      </select>
+    </div>
+
+    <div class="fz-section">2. Saldo</div>
+    <div class="field">
+      <label class="field-label" for="d-saldoinicial" id="d-saldo-label">Saldo inicial ($)</label>
+      <input type="number" id="d-saldoinicial" placeholder="0.00" inputmode="decimal" step="0.01" min="0" oninput="marcarError('d-saldoinicial','')">
+      <p class="fz-error" id="err-d-saldoinicial"></p>
+      <p class="field-help">Es tu punto de partida. Desde aquí el saldo sube con cada "Cargo a tarjeta" y baja con cada "Pago" que marques pagado; no hay que capturarlo otra vez.</p>
+    </div>
+    <p class="fz-help" id="d-saldo-actual" style="display:none"></p>
+    <div class="field" id="d-field-limite">
+      <label class="field-label" for="d-limite">Límite de crédito ($), opcional</label>
+      <input type="number" id="d-limite" placeholder="0.00" inputmode="decimal" step="0.01" min="0" oninput="marcarError('d-limite','')">
+      <p class="fz-error" id="err-d-limite"></p>
+      <p class="field-help">Con el límite puedes ver cuánto te queda disponible.</p>
+    </div>
+    <div id="d-deuda-acum-fields">
+      <div class="fz-row2">
+        <div class="field"><label class="field-label" for="d-acumcapital">Ya pagado a capital</label><input type="number" id="d-acumcapital" placeholder="0.00" inputmode="decimal" step="0.01" min="0" oninput="marcarError('d-acumcapital','')"><p class="fz-error" id="err-d-acumcapital"></p></div>
+        <div class="field"><label class="field-label" for="d-acuminteres">Ya pagado a interés</label><input type="number" id="d-acuminteres" placeholder="0.00" inputmode="decimal" step="0.01" min="0" oninput="marcarError('d-acuminteres','')"><p class="fz-error" id="err-d-acuminteres"></p></div>
+      </div>
+      <p class="fz-help">Lo que abonaste antes de usar la app (opcional). Después se suma solo con cada pago.</p>
+    </div>
+
+    <div class="fz-section">3. Fechas e interés (opcional)</div>
+    <div class="fz-row2">
+      <div class="field" id="d-field-corte"><label class="field-label" for="d-corte">Día de corte</label><input type="number" id="d-corte" placeholder="1 a 31" inputmode="numeric" min="1" max="31" oninput="marcarError('d-corte','')"><p class="fz-error" id="err-d-corte"></p></div>
+      <div class="field"><label class="field-label" for="d-diapago">Día límite de pago</label><input type="number" id="d-diapago" placeholder="1 a 31" inputmode="numeric" min="1" max="31" oninput="marcarError('d-diapago','')"><p class="fz-error" id="err-d-diapago"></p></div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="d-interes">Tasa de interés (%)</label>
+      <input type="number" id="d-interes" placeholder="Ej. 45.5" inputmode="decimal" step="0.01" min="0" oninput="marcarError('d-interes','')">
+      <p class="fz-error" id="err-d-interes"></p>
+    </div>
+
+    <p class="fz-error" id="d-error-general"></p>
     <div class="modal-btns">
-      <button class="btn btn-cancel" onclick="closeDeudaModal()">Cancelar</button>
-      <button class="btn btn-confirm" onclick="confirmDeuda()">Guardar</button>
+      <button type="button" class="btn btn-cancel" onclick="closeDeudaModal()">Cancelar</button>
+      <button type="button" class="btn btn-confirm" onclick="confirmDeuda()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUSCRIPCIÓN MODAL -->
+<div class="modal-overlay" id="sus-modal-overlay">
+  <div class="modal">
+    <h3 id="sus-modal-title">Suscripción</h3>
+    <div class="field">
+      <label class="field-label" for="s-nombre">Nombre *</label>
+      <input type="text" id="s-nombre" placeholder="Ej. Netflix, iCloud, Gimnasio..." maxlength="40" oninput="marcarError('s-nombre','')">
+      <p class="fz-error" id="err-s-nombre"></p>
+    </div>
+    <div class="field">
+      <label class="field-label" for="s-monto">Monto ($) *</label>
+      <input type="number" id="s-monto" placeholder="0.00" inputmode="decimal" step="0.01" min="0" oninput="marcarError('s-monto','')">
+      <p class="fz-error" id="err-s-monto"></p>
+    </div>
+    <div class="field">
+      <label class="field-label" for="s-formapago">¿Cómo se paga?</label>
+      <select id="s-formapago" onchange="updateSusVisibility()">
+        <option value="cargo">Cargo a tarjeta</option>
+        <option value="efectivo">Efectivo / cuenta</option>
+      </select>
+    </div>
+    <div id="s-tarjeta-fields">
+      <div class="field">
+        <label class="field-label" for="s-categoria">Categoría de tarjeta</label>
+        <select id="s-categoria" onchange="filtrarTarjetas('s-categoria','s-tarjetaid'); marcarError('s-tarjetaid','')"></select>
+      </div>
+      <div class="field">
+        <label class="field-label" for="s-tarjetaid">Tarjeta</label>
+        <select id="s-tarjetaid" onchange="marcarError('s-tarjetaid','')"></select>
+      </div>
+      <p class="fz-error" id="err-s-tarjetaid"></p>
+    </div>
+    <div class="field">
+      <label class="field-label" for="s-frecuencia">Frecuencia</label>
+      <select id="s-frecuencia" onchange="updateSusVisibility()">
+        <option value="mensual">Cada mes</option>
+        <option value="bimestral">Cada 2 meses</option>
+        <option value="trimestral">Cada 3 meses</option>
+        <option value="semestral">Cada 6 meses</option>
+        <option value="anual">Cada año</option>
+      </select>
+    </div>
+    <div class="field" id="s-mes-field">
+      <label class="field-label" for="s-mescargo">Un mes en que se cobra</label>
+      <select id="s-mescargo"></select>
+    </div>
+    <div class="field">
+      <label class="field-label" for="s-dia">Día de cargo *</label>
+      <input type="number" id="s-dia" placeholder="1 a 31" inputmode="numeric" min="1" max="31" oninput="marcarError('s-dia','')">
+      <p class="fz-error" id="err-s-dia"></p>
+    </div>
+    <div class="field">
+      <label class="field-label" for="s-tipo">Categoría (opcional)</label>
+      <select id="s-tipo">
+        <option value="">Sin categoría</option>
+        <option value="Fijos">G. Fijos</option>
+        <option value="Variables">G. Variables</option>
+        <option value="Ocio">Ocio</option>
+        <option value="Ahorro">Ahorro</option>
+      </select>
+    </div>
+    <label class="fz-toggle-row">
+      <span class="toggle"><input type="checkbox" id="s-activa"><span class="toggle-slider"></span></span>
+      Activa (apágala para pausarla)
+    </label>
+    <div class="modal-btns">
+      <button type="button" class="btn btn-cancel" onclick="closeSusModal()">Cancelar</button>
+      <button type="button" class="btn btn-confirm" onclick="confirmSuscripcion()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- APORTACIONES / MOVIMIENTOS DE UNA META -->
+<div class="modal-overlay" id="aport-modal-overlay">
+  <div class="modal">
+    <h3 id="aport-modal-title">Movimientos de la meta</h3>
+    <div id="aport-list" style="max-height:35vh;overflow-y:auto;margin-bottom:10px"></div>
+    <div class="field">
+      <label class="field-label" for="ap-monto">Aportación manual ($)</label>
+      <input type="number" id="ap-monto" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+    </div>
+    <div class="field">
+      <label class="field-label" for="ap-fecha">Fecha de la aportación</label>
+      <input type="date" id="ap-fecha">
+    </div>
+    <div class="field">
+      <label class="field-label" for="ap-nota">Nota (opcional)</label>
+      <input type="text" id="ap-nota" placeholder="Ej. Aguinaldo" maxlength="40">
+    </div>
+    <p class="fz-help">Solo suma a la meta, no se descuenta de tus gastos del mes. Si el dinero sale del mes, mejor registra un gasto en efectivo y lígalo a esta meta (no hagas las dos cosas).</p>
+    <button type="button" class="btn btn-add btn-block" id="ap-btn" onclick="guardarAportacion()">Agregar aportación</button>
+    <button type="button" class="btn btn-secondary btn-block" id="ap-cancel" style="display:none" onclick="resetAportForm()">Cancelar edición</button>
+    <div class="modal-btns">
+      <button type="button" class="btn btn-confirm" onclick="closeAportModal()">Listo</button>
     </div>
   </div>
 </div>
@@ -347,10 +661,14 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
   <div class="modal">
     <h3>Sincronizar Finanzas</h3>
     <p style="font-size:12px;color:var(--text2);margin-bottom:12px">Crea un código nuevo la primera vez, o escribe el código que te compartieron para ver los mismos datos. Es distinto al código de Negocios.</p>
-    <input type="text" id="fz-code-gate-input" placeholder="Código (ej. AB12CD)" maxlength="10" style="text-transform:uppercase">
+    <div class="field">
+      <label class="field-label" for="fz-code-gate-input">Código</label>
+      <input type="text" id="fz-code-gate-input" placeholder="Ej. AB12CD" maxlength="10" style="text-transform:uppercase" autocapitalize="characters" autocomplete="off">
+    </div>
+    <button type="button" class="btn btn-secondary btn-block" onclick="generateNewFzCode()">Generar código nuevo</button>
     <div class="modal-btns">
-      <button class="btn btn-cancel" onclick="generateNewFzCode()">Generar nuevo</button>
-      <button class="btn btn-confirm" onclick="confirmFzCodeGate()">Usar código</button>
+      <button type="button" class="btn btn-cancel" onclick="closeFzCodeGateModal()">Cancelar</button>
+      <button type="button" class="btn btn-confirm" onclick="confirmFzCodeGate()">Usar código</button>
     </div>
   </div>
 </div>
@@ -367,18 +685,35 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sub
 function money(n) { n = Number(n) || 0; return '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function fechaCorta(iso) { if (!iso) return ''; const [y,m,d] = iso.split('-'); const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']; return `${parseInt(d)} ${MESES[parseInt(m)-1]}`; }
 
-const TIPO_LABEL = { Fijos: 'G. Fijos', Variables: 'G. Variables', Ocio: 'Ocio', Ahorro: 'Ahorro' };
-const TIPO_COLOR_VAR = { Fijos: '--teal', Variables: '--blue', Ocio: '--amber', Ahorro: '--purple' };
+/* Todo texto escrito por el usuario pasa por aquí antes de ir a innerHTML */
+function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+function byId(id) { return document.getElementById(id); }
+function fechaISO(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function hoySinHora() { const h = new Date(); h.setHours(0,0,0,0); return h; }
+
+const TIPOS = ['Fijos','Variables','Ocio','Ahorro'];
+const TIPO_LABEL = { '': 'Sin categoría', Fijos: 'G. Fijos', Variables: 'G. Variables', Ocio: 'Ocio', Ahorro: 'Ahorro' };
+const TIPO_COLOR_VAR = { '': '--bg4', Fijos: '--teal', Variables: '--blue', Ocio: '--amber', Ahorro: '--purple' };
 const TIPO_METAL_KEY = { Fijos: 'teal', Variables: 'blue', Ocio: 'orange', Ahorro: 'purple' };
-const TIPO_ICON_PATH = {
-  Fijos: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
-  Variables: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V6a4 4 0 018 0v2"/>',
-  Ocio: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14"/>',
-  Ahorro: '<path d="M3 17l6-6 4 4 8-8"/><path d="M21 7v6h-6"/>'
-};
-function tipoIconSvg(tipo) {
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="var(${TIPO_COLOR_VAR[tipo]}-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TIPO_ICON_PATH[tipo]||''}</svg>`;
+
+/* La categoría es opcional. Para que la versión anterior de la app siga mostrando el concepto,
+   uno "sin categoría" se guarda como tipo Variables + sinCategoria:true. */
+function tipoDe(g) {
+  if (!TIPOS.includes(g.tipo)) return '';
+  return (g.sinCategoria && g.tipo === 'Variables') ? '' : g.tipo;
 }
+function camposTipo(tipo) { return tipo ? { tipo, sinCategoria: false } : { tipo: 'Variables', sinCategoria: true }; }
+
+/* Un solo monto por concepto. Lo pendiente vive en `presupuestado` (con gastado = 0);
+   `gastado` es lo único que mueve saldos y "me queda". */
+function montoDe(g) {
+  const gastado = Number(g.gastado) || 0;
+  if (g.acumulador || g.pagado || gastado) return gastado;
+  return Number(g.presupuestado) || 0;
+}
+function esPendiente(g) { return !g.acumulador && !g.pagado && !Number(g.gastado) && Number(g.presupuestado) > 0; }
+function igualMonto(a, b) { return Math.abs((Number(a)||0) - (Number(b)||0)) < 0.005; }
+
 const DEUDA_COLOR_GRADIENT = {
   red: 'linear-gradient(135deg, #ff8a75, #c0392b)',
   blue: 'linear-gradient(135deg, #6ec6ff, #0047ab)',
@@ -399,6 +734,7 @@ function ringGradient(colorKey, pct) {
   return `conic-gradient(${stops[1]} 0%, ${stops[0]} ${p}%, var(--bg4) ${p}% 100%)`;
 }
 const MESES_CORTOS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const MESES_LARGOS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
 function proximaFechaDia(diaMes) {
   if (!diaMes) return null;
@@ -483,18 +819,12 @@ let state = {
     { nombre: 'Ahorro de emergencia', tipo: 'ahorro', meta: 50000, donde: '' },
     { nombre: 'Vacaciones', tipo: 'ahorro', meta: 0, donde: '' }
   ]),
-  currentQuincenaId: load('fz_currentQuincenaId', null),
-  vistaPeriodo: load('fz_vistaPeriodo', 'quincenal'),
+  suscripciones: load('fz_suscripciones', []),
+  vistaMes: 'actual', // 'actual' | 'anterior'; solo en memoria, al abrir la app siempre empieza en el mes actual
   currentScreen: 'fz-quincena'
 };
 if (!state.plantillas.semanal) state.plantillas.semanal = [];
 let plantillaTab = 'p15';
-
-function detectarPlantilla(fechaInicioISO) {
-  if (!fechaInicioISO) return 'p30';
-  const dia = parseInt(fechaInicioISO.split('-')[2], 10);
-  return (dia >= 16 && dia <= 23) ? 'p15' : 'p30';
-}
 
 let editingGastoId = null;
 let editingDeudaId = null;
@@ -515,6 +845,8 @@ let fsUnsubQuincenas = null;
 let fsUnsubDeudas = null;
 let fsUnsubMetas = null;
 let fsUnsubPlantillas = null;
+let fsUnsubSuscripciones = null;
+const fzCargado = {}; // código cuyos datos ya llegaron (lo esperan los atajos de iOS)
 
 function firebaseConfigured() { return FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== 'TU_API_KEY_AQUI'; }
 
@@ -541,15 +873,22 @@ function attachFzListeners() {
   if (fsUnsubDeudas) fsUnsubDeudas();
   if (fsUnsubMetas) fsUnsubMetas();
   if (fsUnsubPlantillas) fsUnsubPlantillas();
+  if (fsUnsubSuscripciones) fsUnsubSuscripciones();
+
+  /* Viven en un documento de fz_meta, como mapa { id: suscripción } */
+  fsUnsubSuscripciones = db.collection('households').doc(fzCode).collection('fz_meta').doc('suscripciones')
+    .onSnapshot(snap => {
+      const items = (snap.exists && snap.data().items) || {};
+      state.suscripciones = Object.keys(items).map(id => ({ ...items[id], id }));
+      save('fz_suscripciones', state.suscripciones);
+      renderAll();
+    }, err => console.error(err));
 
   fsUnsubQuincenas = db.collection('households').doc(fzCode).collection('fz_quincenas')
     .onSnapshot(snap => {
       state.quincenas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.fechaInicio||'').localeCompare(b.fechaInicio||''));
       save('fz_quincenas', state.quincenas);
-      if (!state.quincenas.some(q => q.id === state.currentQuincenaId)) {
-        state.currentQuincenaId = state.quincenas.length ? state.quincenas[state.quincenas.length - 1].id : null;
-        save('fz_currentQuincenaId', state.currentQuincenaId);
-      }
+      fzCargado.quincenas = fzCode;
       renderAll();
       updateFzSyncChip(true);
     }, err => { console.error(err); updateFzSyncChip(false); });
@@ -558,6 +897,7 @@ function attachFzListeners() {
     .onSnapshot(snap => {
       state.deudas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       save('fz_deudas', state.deudas);
+      fzCargado.deudas = fzCode;
       renderAll();
     }, err => console.error(err));
 
@@ -565,6 +905,7 @@ function attachFzListeners() {
     .onSnapshot(snap => {
       state.metas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       save('fz_metas', state.metas);
+      fzCargado.metas = fzCode;
       renderAll();
     }, err => console.error(err));
 
@@ -575,12 +916,12 @@ function attachFzListeners() {
 }
 
 function updateFzSyncChip(ok) {
-  ['fz-sync-chip','fz-sync-chip2','fz-sync-chip3'].forEach(id => {
+  ['fz-sync-chip','fz-sync-chip2','fz-sync-chip3','fz-sync-chip4'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    if (!fzCode) { el.innerHTML = `<div class="chip" onclick="openFzCodeGateModal()" style="cursor:pointer">Sin sincronizar</div>`; return; }
-    if (ok === true) el.innerHTML = `<div class="chip green" onclick="openFzCodeGateModal()" style="cursor:pointer">Sincronizado</div>`;
-    else if (ok === false) el.innerHTML = `<div class="chip red" onclick="openFzCodeGateModal()" style="cursor:pointer">Sin conexión</div>`;
+    if (!fzCode) { el.innerHTML = `<button type="button" class="chip" onclick="openFzCodeGateModal()" style="cursor:pointer">Sin sincronizar</button>`; return; }
+    if (ok === true) el.innerHTML = `<button type="button" class="chip green" onclick="openFzCodeGateModal()" style="cursor:pointer">Sincronizado</button>`;
+    else if (ok === false) el.innerHTML = `<button type="button" class="chip red" onclick="openFzCodeGateModal()" style="cursor:pointer">Sin conexión</button>`;
     else el.innerHTML = `<div class="chip">Conectando…</div>`;
   });
 }
@@ -593,7 +934,9 @@ function openFzCodeGateModal() {
 }
 function closeFzCodeGateModal() { document.getElementById('fz-code-gate-overlay').classList.remove('open'); }
 function generateNewFzCode() {
-  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+  // 10 caracteres al azar (sin I, O, 0, 1): el código es la llave de los datos.
+  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const code = Array.from(crypto.getRandomValues(new Uint8Array(10)), n => letras[n % 32]).join('');
   document.getElementById('fz-code-gate-input').value = code;
   document.getElementById('fz-code-gate-input').dataset.isNew = '1';
 }
@@ -613,19 +956,15 @@ function confirmFzCodeGate() {
 
 /* ---------- NAV ---------- */
 function navHtml(active) {
-  return `
-    <div class="nav-item ${active==='fz-quincena'?'active':''}" onclick="switchFzScreen('fz-quincena')">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-      <span>Quincena</span>
-    </div>
-    <div class="nav-item ${active==='fz-tarjetas'?'active':''}" onclick="switchFzScreen('fz-tarjetas')">
-      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
-      <span>Tarjetas</span>
-    </div>
-    <div class="nav-item ${active==='fz-plan'?'active':''}" onclick="switchFzScreen('fz-plan')">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-      <span>Metas</span>
-    </div>`;
+  const item = (name, texto, dibujo) => `
+    <button type="button" class="nav-item ${active===name?'active':''}"${active===name?' aria-current="page"':''} onclick="switchFzScreen('${name}')">
+      <svg viewBox="0 0 24 24" aria-hidden="true">${dibujo}</svg>
+      <span>${texto}</span>
+    </button>`;
+  return item('fz-quincena', 'Gastos', '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>')
+    + item('fz-tarjetas', 'Tarjetas', '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>')
+    + item('fz-suscripciones', 'Suscripciones', '<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 01-4 4H3"/>')
+    + item('fz-plan', 'Metas', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>');
 }
 function switchFzScreen(name) {
   state.currentScreen = name;
@@ -637,30 +976,75 @@ function renderNav() {
   document.getElementById('fz-nav1').innerHTML = navHtml(state.currentScreen);
   document.getElementById('fz-nav2').innerHTML = navHtml(state.currentScreen);
   document.getElementById('fz-nav3').innerHTML = navHtml(state.currentScreen);
+  document.getElementById('fz-nav4').innerHTML = navHtml(state.currentScreen);
 }
 
-/* ---------- QUINCENA SCREEN ---------- */
-function periodosDeVista(vista) {
-  const v = vista || state.vistaPeriodo;
-  return state.quincenas.filter(p => (p.tipoPeriodo || 'quincenal') === v);
+/* ---------- GASTOS DEL MES ----------
+   Cada documento de fz_quincenas es un "periodo" (quincena, semana o mes) y se queda tal cual. La pantalla los agrupa
+   por mes natural: un documento pertenece al mes de su fechaInicio. "Mes actual" es el mes de hoy y "Mes anterior" el
+   anterior; la vista solo vive en memoria (al abrir la app siempre empieza en el mes actual).
+   mesVisible() arma un objeto derivado SOLO PARA LEER (nunca se guarda): sus gastos son los mismos objetos de los
+   documentos. Toda escritura va al documento real dueño del concepto (buscarGasto) o, en las altas, a docDeAltas(). */
+function claveMes(anio, mes0) { const d = new Date(anio, mes0, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function sumarMeses(clave, n) { const [y, m] = clave.split('-').map(Number); return claveMes(y, m - 1 + n); }
+function nombreMes(clave) { const [y, m] = clave.split('-').map(Number); const n = MESES_LARGOS[m - 1] || ''; return n.charAt(0).toUpperCase() + n.slice(1) + ' ' + y; }
+function claveMesVisible() { const h = hoySinHora(); return claveMes(h.getFullYear(), h.getMonth() - (state.vistaMes === 'anterior' ? 1 : 0)); }
+
+function documentosDelMes(clave) {
+  return state.quincenas.filter(q => (q.fechaInicio || '').slice(0, 7) === clave).sort((a, b) =>
+    (a.fechaInicio || '').localeCompare(b.fechaInicio || '') || (a.fechaFin || '').localeCompare(b.fechaFin || '') || String(a.id).localeCompare(String(b.id)));
 }
-function currentQuincenaIndex() {
-  const list = periodosDeVista(state.vistaPeriodo);
-  return list.findIndex(q => q.id === state.currentQuincenaId);
+function mesDeClave(clave) {
+  const [y, m] = clave.split('-').map(Number);
+  const docs = documentosDelMes(clave);
+  return {
+    clave, label: nombreMes(clave),
+    fechaInicio: clave + '-01', fechaFin: clave + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0'),
+    ingresos: docs.reduce((s, q) => s + (Number(q.ingresos) || 0), 0),
+    ingresosExtra: docs.flatMap(q => q.ingresosExtra || []),
+    gastos: docs.flatMap(q => q.gastos || []),
+    docs
+  };
 }
-function currentQuincena() {
-  const list = periodosDeVista(state.vistaPeriodo);
-  const idx = currentQuincenaIndex();
-  if (idx >= 0) return list[idx];
-  return list.length ? list[list.length - 1] : null;
+function mesVisible() { return mesDeClave(claveMesVisible()); }
+function textoRangoMes(mes) { return 'del 1 al ' + parseInt(mes.fechaFin.slice(8), 10); }
+function cambiarMes(vista) { state.vistaMes = vista === 'anterior' ? 'anterior' : 'actual'; renderAll(); }
+
+/* Documento donde caen los conceptos nuevos: el del mes que contiene hoy (si hay varios, el que empezó más tarde);
+   si ninguno contiene hoy, el último por fecha de inicio. null = el mes no tiene documentos. */
+function docDeAltas(mes) {
+  const docs = (mes || mesVisible()).docs;
+  const hoy = fechaISO(new Date());
+  const deHoy = docs.filter(q => q.fechaInicio && q.fechaFin && q.fechaInicio <= hoy && hoy <= q.fechaFin);
+  return deHoy.length ? deHoy[deHoy.length - 1] : (docs[docs.length - 1] || null);
 }
-function switchVistaPeriodo(vista) {
-  state.vistaPeriodo = vista;
-  save('fz_vistaPeriodo', vista);
-  const list = periodosDeVista(vista);
-  state.currentQuincenaId = list.length ? list[list.length - 1].id : null;
-  save('fz_currentQuincenaId', state.currentQuincenaId);
-  renderAll();
+/* Los ids son únicos: un concepto o ingreso extra se localiza en cualquier documento (de este mes o de hace meses) */
+function buscarGasto(id) {
+  for (const q of state.quincenas) { const g = (q.gastos || []).find(x => x.id === id); if (g) return { q, g }; }
+  return null;
+}
+function buscarIngresoExtra(id) {
+  for (const q of state.quincenas) { const i = (q.ingresosExtra || []).find(x => x.id === id); if (i) return { q, i }; }
+  return null;
+}
+
+/* "1 dic – 15 dic" para las hojas y "1–15 dic" para la etiqueta de una fila */
+function rangoLargo(q) { return q.fechaFin && q.fechaFin !== q.fechaInicio ? `${fechaCorta(q.fechaInicio)} – ${fechaCorta(q.fechaFin)}` : fechaCorta(q.fechaInicio); }
+function rangoCorto(q) {
+  const ini = (q.fechaInicio || '').split('-').map(Number), fin = (q.fechaFin || '').split('-').map(Number);
+  if (fin.length < 3 || q.fechaFin === q.fechaInicio) return fechaCorta(q.fechaInicio);
+  if (ini[0] === fin[0] && ini[1] === fin[1]) return `${ini[2]}–${fin[2]} ${MESES_CORTOS[ini[1] - 1]}`;
+  return rangoLargo(q);
+}
+
+/* Después de crear o editar un periodo: si quedó en el mes actual o en el anterior, la vista lo sigue; si quedó en otro
+   mes (cambiaron la fecha de inicio) se avisa, porque aquí ya no se ve. */
+function mostrarMesDe(q) {
+  const clave = (q.fechaInicio || '').slice(0, 7);
+  const h = hoySinHora();
+  if (clave === claveMes(h.getFullYear(), h.getMonth())) state.vistaMes = 'actual';
+  else if (clave === claveMes(h.getFullYear(), h.getMonth() - 1)) state.vistaMes = 'anterior';
+  else alert(`Ese periodo quedó en ${nombreMes(clave)}, que no se muestra aquí (solo se ven el mes actual y el anterior).`);
 }
 
 function ingresoExtraTotal(q) {
@@ -669,43 +1053,60 @@ function ingresoExtraTotal(q) {
 
 function renderQuincenaScreen() {
   const el = document.getElementById('fz-quincena-content');
-  const q = currentQuincena();
-  const subtitleEl = document.getElementById('fz-quincena-subtitle');
-  if (subtitleEl) subtitleEl.textContent = state.vistaPeriodo === 'semanal' ? 'Presupuesto semanal' : 'Presupuesto quincenal';
-  const vistaTabsHtml = `<div class="biz-tabs" style="margin-bottom:12px">
-    <div class="biz-tab ${state.vistaPeriodo==='quincenal'?'active':''}" onclick="switchVistaPeriodo('quincenal')">Quincenal</div>
-    <div class="biz-tab ${state.vistaPeriodo==='semanal'?'active':''}" onclick="switchVistaPeriodo('semanal')">Semanal</div>
-  </div>`;
+  const mes = mesVisible();
+  const hayDocs = mes.docs.length > 0;
 
-  if (!q) {
-    el.innerHTML = vistaTabsHtml + `<div class="empty-state" style="margin-top:24px"><p>Todavía no tienes ningún periodo ${state.vistaPeriodo === 'semanal' ? 'semanal' : 'quincenal'} registrado.</p></div>
-      <button class="fz-add-gasto-btn" onclick="openQuincenaModal(null)">+ Crear ${state.vistaPeriodo === 'semanal' ? 'semana' : 'quincena'}</button>`;
+  const fab = byId('fz-fab-quincena');
+  fab.innerHTML = UI.icono('agregar') + (hayDocs ? 'Gasto' : 'Mes');
+  fab.onclick = () => hayDocs ? openGastoModal(null) : openQuincenaModal(null);
+
+  const tab = (vista, texto) => `<button type="button" class="biz-tab ${state.vistaMes===vista?'active':''}" aria-pressed="${state.vistaMes===vista}" onclick="cambiarMes('${vista}')">${texto}</button>`;
+  const encabezado = `<div class="biz-tabs" style="margin-bottom:12px">${tab('actual', 'Mes actual')}${tab('anterior', 'Mes anterior')}</div>
+    <div class="period">
+      <div class="period-main period-info"><span class="period-label">${esc(mes.label)}</span><span class="period-sub">${textoRangoMes(mes)}</span></div>
+      <button type="button" class="btn-more" aria-label="Opciones del mes" onclick="menuMes()">${UI.icono('mas')}</button>
+    </div>`;
+
+  if (!hayDocs) {
+    /* Las plantillas se deben poder preparar antes de empezar el primer mes */
+    el.innerHTML = encabezado + `<div class="empty-state">${UI.icono('calendario')}
+        <p class="empty-title">Todavía no has empezado ${esc(mes.label)}</p>
+        <p>Toca + Mes para crearlo.</p>
+        <p><button type="button" class="btn btn-secondary btn-sm" onclick="openPlantillaModal()">${UI.icono('lista')} Editar plantillas</button></p>
+      </div>`;
     return;
   }
 
-  const vistaList = periodosDeVista(state.vistaPeriodo);
-  const curIdx = currentQuincenaIndex();
-  const isFirst = curIdx === 0;
-  const isLast = curIdx === vistaList.length - 1;
-  const gastos = q.gastos || [];
+  const gastos = mes.gastos;
   /* "Pago a tarjeta" no es gasto nuevo (ya se contó cuando se cargó) — no participa en nada de este resumen,
      solo actualiza el saldo de la tarjeta en la pestaña Tarjetas. "Cargo a tarjeta" SÍ es el gasto real. */
-  const gastosQuincena = gastos.filter(g => g.formaPago !== 'pago');
-  const totalPresupuestado = gastosQuincena.reduce((s,g) => s + (Number(g.presupuestado)||0), 0);
-  const totalGastado = gastosQuincena.reduce((s,g) => s + (Number(g.gastado)||0), 0);
-  const meQueda = (Number(q.ingresos)||0) + ingresoExtraTotal(q) - totalGastado;
+  const gastosMes = gastos.filter(g => g.formaPago !== 'pago');
+  const totalGastado = gastosMes.reduce((s,g) => s + (Number(g.gastado)||0), 0);
+  const porPagar = gastosMes.filter(esPendiente).reduce((s,g) => s + montoDe(g), 0);
+  const meQueda = mes.ingresos + ingresoExtraTotal(mes) - totalGastado;
   const cargoCount = gastos.filter(g => g.formaPago === 'cargo' && g.pagado).length;
-  /* "Mis ahorros" ya no es manual: es la suma de lo que llevas en conceptos tipo Ahorro esta quincena */
-  const ahorrosCalculados = gastosQuincena.filter(g => g.tipo === 'Ahorro').reduce((s,g) => s + (Number(g.gastado)||0), 0);
-  const extraTotal = ingresoExtraTotal(q);
+  /* "Mis ahorros" ya no es manual: conceptos con categoría Ahorro o ligados a una meta */
+  const ahorrosCalculados = gastosMes.filter(g => tipoDe(g) === 'Ahorro' || g.metaAhorroId).reduce((s,g) => s + (Number(g.gastado)||0), 0);
+  const extraTotal = ingresoExtraTotal(mes);
 
+  /* Con más de un documento en el mes, cada fila lleva el rango del suyo (para distinguir conceptos repetidos) */
+  const duenoDe = new Map();
+  mes.docs.forEach(q => (q.gastos || []).forEach(g => duenoDe.set(g, q)));
+  const etiquetaDoc = g => mes.docs.length > 1 && duenoDe.get(g) ? `<span class="tag">${rangoCorto(duenoDe.get(g))}</span>` : '';
+
+  const grupos = ['', ...TIPOS];
+  const colorGrupo = t => t ? DEUDA_COLOR_STOPS[TIPO_METAL_KEY[t]][1] : '#6b6b78';
   const porTipo = {};
-  ['Fijos','Variables','Ocio','Ahorro'].forEach(t => porTipo[t] = { presupuestado: 0, gastado: 0 });
-  gastosQuincena.forEach(g => { if (porTipo[g.tipo]) { porTipo[g.tipo].presupuestado += Number(g.presupuestado)||0; porTipo[g.tipo].gastado += Number(g.gastado)||0; } });
-  const donutBase = totalGastado > 0 ? 'gastado' : 'presupuestado';
-  const donutTotal = Object.values(porTipo).reduce((s,t) => s + t[donutBase], 0) || 1;
+  grupos.forEach(t => porTipo[t] = { gastado: 0, pendiente: 0, total: 0 });
+  gastosMes.forEach(g => {
+    const acc = porTipo[tipoDe(g)];
+    acc.gastado += Number(g.gastado)||0;
+    if (esPendiente(g)) acc.pendiente += montoDe(g);
+    acc.total += montoDe(g);
+  });
+  const donutBase = totalGastado > 0 ? 'gastado' : 'total';
 
-  const donutItems = ['Fijos','Variables','Ocio','Ahorro'].map(t => ({ t, val: porTipo[t][donutBase] })).filter(i => i.val > 0);
+  const donutItems = grupos.map(t => ({ t, val: porTipo[t][donutBase] })).filter(i => i.val > 0);
   const donutSumRaw = donutItems.reduce((s,i) => s + i.val, 0) || 1;
   const MIN_PCT = 8;
   const withPct = donutItems.map(i => ({ ...i, pct: i.val / donutSumRaw * 100 }));
@@ -716,122 +1117,183 @@ function renderQuincenaScreen() {
   let acc = 0;
   const stops = [];
   withPct.forEach(i => {
-    const metalColor = DEUDA_COLOR_STOPS[TIPO_METAL_KEY[i.t]][1];
-    stops.push(`${metalColor} ${acc}% ${acc + i.finalPct}%`);
+    stops.push(`${colorGrupo(i.t)} ${acc}% ${acc + i.finalPct}%`);
     acc += i.finalPct;
   });
   const donutBg = stops.length
     ? `radial-gradient(circle at 32% 24%, rgba(255,255,255,0.45), transparent 55%), conic-gradient(${stops.join(',')})`
     : `var(--bg4)`;
 
-  let html = vistaTabsHtml;
+  let html = encabezado;
 
-  html += `<div style="display:flex;gap:8px;margin-bottom:12px">
-    <div class="fz-quincena-picker" style="flex:${isLast ? '0 0 90%' : '1'};margin-bottom:0">
-      <span class="fz-qp-arrow" onclick="changeQuincena(-1)" style="visibility:${isFirst?'hidden':'visible'}">&larr;</span>
-      <div style="text-align:center;flex:1" onclick="openQuincenaModal('${q.id}')">
-        <div class="fz-qp-label">${q.label || (fechaCorta(q.fechaInicio) + ' - ' + fechaCorta(q.fechaFin))}</div>
-        <div class="fz-qp-sub">Toca para editar ingresos / ahorros</div>
-      </div>
-      <span class="fz-qp-arrow" onclick="changeQuincena(1)" style="visibility:${isLast?'hidden':'visible'}">&rarr;</span>
+  html += `<section class="hero">
+    <div class="hero-top"><span class="hero-label">Disponible para gastar</span>${UI.botonOjo()}</div>
+    <div class="hero-amount ${meQueda < 0 ? 'is-negative' : 'is-positive'}"><span class="amt">${money(meQueda)}</span></div>
+    <div class="hero-sub">hasta el ${fechaCorta(mes.fechaFin)}${porPagar > 0 ? `<br>Si pagas lo pendiente te quedan <span class="amt">${money(meQueda - porPagar)}</span>` : ''}</div>
+    <div class="pills">
+      <div class="pill"><span class="pill-label">Gastado</span><span class="pill-value"><span class="amt">${money(totalGastado)}</span></span></div>
+      <div class="pill pill--amber"><span class="pill-label">Por pagar</span><span class="pill-value"><span class="amt">${money(porPagar)}</span></span></div>
+      <button type="button" class="pill" onclick="editarIngresosMes()"><span class="pill-label">Ingresos</span><span class="pill-value"><span class="amt">${money(mes.ingresos)}</span></span></button>
+      <button type="button" class="pill pill--teal" onclick="openIngresoExtraModal()"><span class="pill-label">Ingreso extra</span><span class="pill-value"><span class="amt">${money(extraTotal)}</span></span></button>
     </div>
-    ${isLast ? `<div class="fz-qp-add" style="flex:0 0 10%" onclick="openQuincenaModal(null)" title="${state.vistaPeriodo === 'semanal' ? 'Nueva semana' : 'Nueva quincena'}">+</div>` : ''}
-  </div>`;
+  </section>`;
 
-  if (cargoCount > 0) {
-    html += `<div class="fz-alert-banner" style="background:var(--bg3);border-color:var(--border2);color:var(--text2)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-      <span>${cargoCount} concepto(s) cargados a tarjeta esta quincena — ya cuentan como gasto real, y además suben el saldo de esa tarjeta. Revisa el resumen de abajo para no rebasar tu buffer.</span>
-    </div>`;
+  const susPorRegistrar = suscripcionesPorRegistrar(mes);
+  if (susPorRegistrar) {
+    html += `<button type="button" class="notice notice--money" onclick="switchFzScreen('fz-suscripciones')"><span class="notice-text">${susPorRegistrar === 1 ? '1 suscripción por registrar' : susPorRegistrar + ' suscripciones por registrar'} en este mes</span>${UI.icono('chevron')}</button>`;
   }
 
-  html += `<div class="fz-hero" style="margin-top:28px">
-    <div class="fz-hero-label">DISPONIBLE PARA GASTAR</div>
-    <div class="fz-hero-row">
-      <div class="fz-hero-value ${meQueda < 0 ? 'fz-hero-metal-red' : 'fz-hero-metal-teal'}">${money(meQueda)}</div>
-      <div class="fz-hero-sub">hasta el ${fechaCorta(q.fechaFin)}</div>
-    </div>
-    <div class="fz-hero-secondary">
-      <div class="fz-hero-label">TOTAL GASTADO</div>
-      <div class="fz-hero-value">${money(totalGastado)}</div>
-    </div>
-  </div>`;
+  if (!gastos.length) {
+    html += `<div class="empty-state">${UI.icono('calendario')}<p class="empty-title">Sin gastos todavía</p><p>Toca + Gasto para registrar el primero.</p></div>`;
+  }
 
-  html += `<h1 style="margin:18px 0 10px">Resumen</h1>`;
+  grupos.forEach(tipo => {
+    const items = gastos.filter(g => tipoDe(g) === tipo);
+    if (!items.length) return;
+    html += `<section class="group">
+      <div class="group-hdr">
+        <span class="group-name"><span class="group-dot" style="background:${tipo ? `var(${TIPO_COLOR_VAR[tipo]})` : 'var(--text2)'}"></span>${TIPO_LABEL[tipo]}</span>
+        <span class="group-total"><span class="amt">${money(porTipo[tipo].gastado)}</span>${porTipo[tipo].pendiente > 0 ? ` · <span class="amt">${money(porTipo[tipo].pendiente)}</span> pendiente` : ''}</span>
+      </div>
+      <div class="list-card">${items.map(g => filaGasto(g, etiquetaDoc(g))).join('')}</div>
+    </section>`;
+  });
+
+  html += `<h2 class="section-title">Resumen</h2>`;
 
   html += `<div class="fz-summary-card">
     <div class="fz-summary-left">
-      <div class="fz-summary-row" onclick="openQuincenaModal('${q.id}')" style="cursor:pointer"><span class="fz-lbl" style="color:var(--text);text-decoration:underline">Ingresos</span><span class="fz-val">${money(q.ingresos)}</span></div>
-      <div class="fz-summary-row" onclick="openIngresoExtraModal()" style="cursor:pointer"><span class="fz-lbl" style="color:var(--text);text-decoration:underline">Ingreso extra ${extraTotal>0?'':'(+)'}</span><span class="fz-val" style="color:var(--teal-light)">${money(extraTotal)}</span></div>
-      <div class="fz-summary-row"><span class="fz-lbl" style="color:var(--text)">Presupuesto</span><span class="fz-val">${money(totalPresupuestado)}</span></div>
-      <div class="fz-summary-row"><span class="fz-lbl" style="color:var(--text)">Mis ahorros</span><span class="fz-val">${money(ahorrosCalculados)}</span></div>
+      <div class="fz-summary-row"><span class="fz-lbl">Mis ahorros</span><span class="fz-val"><span class="amt">${money(ahorrosCalculados)}</span></span></div>
     </div>
     <div class="fz-donut-wrap">
       <div class="fz-donut" style="background:${donutBg}"></div>
       <div class="fz-donut-legend">
-        ${['Fijos','Variables','Ocio','Ahorro'].map(t => `<div class="fz-legend-item"><span class="fz-legend-dot" style="background:${DEUDA_COLOR_STOPS[TIPO_METAL_KEY[t]][1]}"></span>${TIPO_LABEL[t]}</div>`).join('')}
+        ${(donutItems.length ? donutItems.map(i => i.t) : TIPOS).map(t => `<div class="fz-legend-item"><span class="fz-legend-dot" style="background:${colorGrupo(t)}"></span>${TIPO_LABEL[t]}</div>`).join('')}
       </div>
     </div>
   </div>`;
 
-  html += renderCargoEfectivoResumen();
+  html += renderCargoEfectivoResumen(mes);
+  html += renderMetasResumen();
 
-  html += `<button class="fz-add-gasto-btn" style="margin:12px 0" onclick="openGastoModal(null)">+ Agregar concepto de gasto</button>`;
-
-  ['Fijos','Variables','Ocio','Ahorro'].forEach(tipo => {
-    const items = gastos.filter(g => g.tipo === tipo);
-    html += `<div class="fz-tipo-group">
-      <div class="fz-tipo-hdr">
-        <span class="fz-tipo-name"><span class="fz-tipo-dot" style="background:var(${TIPO_COLOR_VAR[tipo]})"></span>${TIPO_LABEL[tipo]}</span>
-        <span class="fz-tipo-totals">${money(porTipo[tipo].gastado)} / ${money(porTipo[tipo].presupuestado)}</span>
-      </div>`;
-    if (!items.length) {
-      html += `<p style="font-size:11px;color:var(--text3);padding:2px 2px 6px">Sin conceptos todavía.</p>`;
-    } else {
-      items.forEach(g => {
-        const miniCount = (g.miniConceptos||[]).length;
-        const gastado = Number(g.gastado)||0;
-        const presup = Number(g.presupuestado)||0;
-        let pctBar = presup > 0 ? Math.min(100, gastado / presup * 100) : (gastado > 0 ? 100 : 0);
-        if (gastado >= presup - 0.01 && presup > 0) pctBar = 100;
-        const subtitulo = g.acumulador ? `${miniCount} mini-gasto${miniCount===1?'':'s'}` : TIPO_LABEL[g.tipo];
-        html += `<div class="fz-gasto-item ${g.pagado?'done':''}">
-          <div class="fz-gasto-toprow">
-            <div class="fz-gasto-check ${g.pagado?'done':''}" onclick="toggleGastoPagado('${g.id}')">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-            </div>
-            <div class="fz-gasto-icon" style="background:var(${TIPO_COLOR_VAR[g.tipo]})">${tipoIconSvg(g.tipo)}</div>
-            <div class="fz-gasto-body" onclick="openGastoModal('${g.id}')">
-              <div class="fz-gasto-nombre">${g.concepto}${gastoTarjetaBadge(g)}</div>
-              <div class="fz-gasto-meta">${subtitulo}</div>
-            </div>
-            ${g.acumulador ? `<div class="fz-gasto-add-mini" onclick="openMiniModal('${g.id}')" title="Agregar mini-gasto">+</div>` : ''}
-            <div class="fz-gasto-amt" onclick="openGastoModal('${g.id}')">${money(gastado)} <span class="fz-presup">/ ${money(presup)}</span></div>
-            <div class="fz-gasto-del" onclick="deleteGasto('${g.id}')">&times;</div>
-          </div>
-          <div class="fz-gasto-track"><div class="fz-gasto-fill" style="width:${pctBar}%;background:${DEUDA_COLOR_GRADIENT[TIPO_METAL_KEY[g.tipo]] || DEUDA_COLOR_GRADIENT.teal}"></div></div>
-        </div>`;
-      });
-    }
-    html += `</div>`;
-  });
-
+  if (cargoCount > 0) {
+    html += `<div class="notice">${UI.icono('aviso')}<span class="notice-text">${cargoCount === 1 ? '1 concepto cargado' : cargoCount + ' conceptos cargados'} a tarjeta en este mes: ya cuenta${cargoCount === 1 ? '' : 'n'} como gasto y sube${cargoCount === 1 ? '' : 'n'} el saldo de la tarjeta.</span></div>`;
+  }
 
   el.innerHTML = html;
+}
+
+/* Una fila de la lista de gastos: check, toca para editar, monto y menú "⋯".
+   etiquetaDoc es HTML ya seguro (el rango del documento) y solo viene cuando el mes tiene más de un documento. */
+function filaGasto(g, etiquetaDoc) {
+  const miniCount = (g.miniConceptos||[]).length;
+  const pendiente = esPendiente(g);
+  const meta = [];
+  if (g.pagado) meta.push('<span class="status status--ok">Pagado</span>');
+  else if (pendiente) meta.push('<span class="status status--warn">Pendiente</span>');
+  if (g.acumulador) meta.push(`<span>${miniCount} mini-gasto${miniCount===1?'':'s'}</span>`);
+  if (g.suscripcionId) meta.push('<span>Suscripción</span>');
+  const tarjeta = gastoTarjetaBadge(g);
+  if (tarjeta) meta.push(tarjeta);
+  if (g.pagado && !g.acumulador && !Number(g.gastado) && Number(g.presupuestado) > 0) meta.push('<span>Sin monto: toca para capturarlo</span>');
+  if (etiquetaDoc) meta.push(etiquetaDoc);
+  return `<div class="list-item ${g.pagado ? 'is-done' : ''}">
+    <div class="list-row">
+      <button type="button" class="row-check" aria-pressed="${!!g.pagado}" aria-label="Pagado: ${esc(g.concepto)}" onclick="toggleGastoPagado('${g.id}')"><span>${UI.icono('check')}</span></button>
+      <button type="button" class="row-main" onclick="openGastoModal('${g.id}')">
+        <span class="row-title">${esc(g.concepto)}</span>
+        ${meta.length ? `<span class="row-meta">${meta.join(' ')}</span>` : ''}
+      </button>
+      <span class="row-amount ${pendiente ? 'is-muted' : ''}"><span class="amt">${money(montoDe(g))}</span></span>
+      <button type="button" class="btn-more" aria-label="Opciones de ${esc(g.concepto)}" onclick="menuGasto('${g.id}')">${UI.icono('mas')}</button>
+    </div>
+    ${g.acumulador ? `<div class="row-foot"><button type="button" class="btn btn-add btn-sm" onclick="openMiniModal('${g.id}')">${UI.icono('agregar')} Mini-gasto</button></div>` : ''}
+  </div>`;
+}
+
+/* "⋯" del mes: lo que antes colgaba del periodo, ahora para el mes completo */
+function menuMes() {
+  const mes = mesVisible();
+  const hayDocs = mes.docs.length > 0;
+  UI.hoja({ titulo: mes.label, acciones: [
+    hayDocs && { texto: 'Editar ingresos del mes', tipo: 'editar', icono: 'editar', alElegir: () => editarIngresosMes() },
+    hayDocs && { texto: 'Ingresos extra', tipo: 'agregar', icono: 'agregar', alElegir: () => openIngresoExtraModal() },
+    !hayDocs && { texto: 'Empezar el mes', tipo: 'agregar', icono: 'calendario', alElegir: () => openQuincenaModal(null) },
+    { texto: 'Editar plantillas', icono: 'lista', alElegir: () => openPlantillaModal() }
+  ] });
+}
+
+/* Los ingresos fijos viven en cada documento: con uno solo se edita directo; con varios, se elige cuál */
+function editarIngresosMes() {
+  const mes = mesVisible();
+  if (!mes.docs.length) return;
+  if (mes.docs.length === 1) { openQuincenaModal(mes.docs[0].id); return; }
+  UI.hoja({ titulo: 'Editar ingresos del mes', subtitulo: mes.label, acciones: mes.docs.map(q =>
+    ({ texto: `${rangoLargo(q)} · ${money(q.ingresos)}`, tipo: 'editar', icono: 'editar', alElegir: () => openQuincenaModal(q.id) })) });
+}
+
+function menuGasto(id) {
+  const r = buscarGasto(id);
+  if (!r) return;
+  const g = r.g;
+  UI.hoja({ titulo: g.concepto, acciones: [
+    { texto: 'Editar', tipo: 'editar', icono: 'editar', alElegir: () => openGastoModal(id) },
+    { texto: g.pagado ? 'Marcar como pendiente' : 'Marcar como pagado', icono: g.pagado ? 'pendiente' : 'check', alElegir: () => toggleGastoPagado(id) },
+    g.acumulador && { texto: 'Agregar mini-gasto', tipo: 'agregar', icono: 'agregar', alElegir: () => openMiniModal(id) },
+    { texto: 'Eliminar', tipo: 'peligro', icono: 'eliminar', alElegir: () => deleteGasto(id) }
+  ] });
+}
+
+/* Menú de las filas que solo se editan o eliminan (listas de los modales) */
+function menuFila(titulo, editar, eliminar) {
+  UI.hoja({ titulo, acciones: [
+    { texto: 'Editar', tipo: 'editar', icono: 'editar', alElegir: editar },
+    { texto: 'Eliminar', tipo: 'peligro', icono: 'eliminar', alElegir: eliminar }
+  ] });
+}
+
+/* Fila de las listas de los modales: tocar edita y "⋯" abre el menú.
+   nombre es texto del usuario (aquí se escapa); meta es HTML ya seguro; editar y menu solo llevan ids. */
+function filaLista({ nombre, meta, monto, clase, editar, menu }) {
+  return `<div class="list-row">
+    <button type="button" class="row-main" onclick="${editar}"><span class="row-title">${esc(nombre)}</span><span class="row-meta">${meta}</span></button>
+    <span class="row-amount ${clase || ''}"><span class="amt">${money(monto)}</span></span>
+    <button type="button" class="btn-more" aria-label="Opciones de ${esc(nombre)}" onclick="${menu}">${UI.icono('mas')}</button>
+  </div>`;
+}
+
+function nombrePeriodo(q) { return q.label || (fechaCorta(q.fechaInicio) + ' - ' + fechaCorta(q.fechaFin)); }
+
+function renderMetasResumen() {
+  const metas = state.metas.filter(m => m.tipo !== 'debt');
+  let html = `<button type="button" class="fz-summary-card fz-metas-card" onclick="switchFzScreen('fz-plan')">
+    <span class="fz-card-title">Metas de ahorro &rsaquo;</span>`;
+  if (!metas.length) html += `<span class="fz-help" style="margin:0">Toca aquí para crear tu primera meta.</span>`;
+  metas.forEach(m => {
+    const actual = totalMeta(m);
+    const meta = Number(m.meta) || 0;
+    const pct = meta > 0 ? Math.min(100, actual / meta * 100) : (actual > 0 ? 100 : 0);
+    html += `<span class="fz-meta-mini">
+      <span class="fz-summary-row"><span>${esc(m.nombre)}</span><span class="fz-val"><span class="amt">${money(actual)}</span>${meta > 0 ? ` / <span class="amt">${money(meta)}</span>` : ''}</span></span>
+      <span class="fz-gasto-track" style="margin-top:5px"><span class="fz-gasto-fill" style="width:${pct}%;background:${DEUDA_COLOR_GRADIENT[m.color] || DEUDA_COLOR_GRADIENT.teal}"></span></span>
+    </span>`;
+  });
+  return html + `</button>`;
 }
 
 function gastoTarjetaBadge(g) {
   if (g.metaAhorroId) {
     const m = state.metas.find(x => x.id === g.metaAhorroId);
-    const nombre = m ? m.nombre : '?';
+    const nombre = esc(m ? m.nombre : '?');
     const aplicado = !!g.pagado;
     return `<span class="fz-gasto-tc" style="${aplicado ? 'background:var(--teal2);color:var(--teal-light)' : 'opacity:.55;border:1px dashed var(--teal-light);background:transparent;color:var(--teal-light)'}">Ahorro &rarr; ${nombre}${aplicado ? '' : ' (plan)'}</span>`;
   }
   if (!g.tarjetaId) return '';
   const d = state.deudas.find(x => x.id === g.tarjetaId);
-  const nombre = d ? d.nombre : '?';
+  const nombre = esc(d ? d.nombre : '?');
   if (!g.formaPago || g.formaPago === 'efectivo') {
-    // Vínculo solo visual (ej. "Gastos extra" del coche) — no afecta saldo ni T. Gastos.
+    // Efectivo no lleva banco. Solo se muestra el vínculo visual antiguo con préstamos (ej. gastos del coche).
+    if (!d || (d.tipo || 'tarjeta') === 'tarjeta') return '';
     return `<span class="fz-gasto-tc" style="opacity:.85;border:1px dashed currentColor;background:transparent">&rarr; ${nombre}</span>`;
   }
   const aplicado = !!g.pagado;
@@ -841,61 +1303,65 @@ function gastoTarjetaBadge(g) {
   return `<span class="fz-gasto-tc" style="${aplicado ? 'background:var(--teal2);color:var(--teal-light)' : 'opacity:.55;border:1px dashed var(--teal-light);background:transparent;color:var(--teal-light)'}">Pago &rarr; ${nombre}${sufijo}</span>`;
 }
 
-function populateTarjetaSelect(selectId, selectedId) {
-  const sel = document.getElementById(selectId);
-  sel.innerHTML = state.deudas.map(d => `<option value="${d.id}">${d.nombre}</option>`).join('');
-  if (selectedId) sel.value = selectedId;
+/* Selector en dos pasos (categoría -> tarjeta).
+   porNombre: las plantillas vinculan por nombre; lo demás por id. */
+function categoriasConTarjetas() { return CATEGORIA_DEUDA.filter(c => state.deudas.some(d => (d.tipo || 'tarjeta') === c.key)); }
+function llenarTarjetas(catId, tarjetaId, actual, porNombre) {
+  const catSel = byId(catId), sel = byId(tarjetaId);
+  const elegida = actual ? state.deudas.find(d => porNombre ? (d.nombre||'').toLowerCase() === actual.toLowerCase() : d.id === actual) : null;
+  const cats = categoriasConTarjetas();
+  const perdida = actual && !elegida;
+  catSel.innerHTML = '<option value="">Elige categoría</option>' +
+    cats.map(c => `<option value="${c.key}">${c.label}</option>`).join('') +
+    (perdida ? '<option value="__perdida">No registrada</option>' : '');
+  sel.dataset.original = actual || '';
+  catSel.value = elegida ? (elegida.tipo || 'tarjeta') : (perdida ? '__perdida' : (cats.length === 1 ? cats[0].key : ''));
+  filtrarTarjetas(catId, tarjetaId, elegida ? (porNombre ? elegida.nombre : elegida.id) : actual, porNombre);
 }
+function filtrarTarjetas(catId, tarjetaId, preferida, porNombre) {
+  const cat = byId(catId).value, sel = byId(tarjetaId);
+  const valor = d => porNombre ? d.nombre : d.id;
+  if (cat === '__perdida') {
+    const original = sel.dataset.original;
+    sel.innerHTML = `<option value="${esc(original)}">${porNombre ? esc(original) + ' (no registrada)' : 'Tarjeta eliminada'}</option>`;
+    sel.value = original;
+  } else {
+    const items = state.deudas.filter(d => (d.tipo || 'tarjeta') === cat);
+    sel.innerHTML = '<option value="">Elige tarjeta</option>' + items.map(d => `<option value="${esc(valor(d))}">${esc(d.nombre)}</option>`).join('');
+    const hay = items.some(d => valor(d) === preferida);
+    sel.value = hay ? preferida : (items.length === 1 ? valor(items[0]) : '');
+  }
+  sel.style.display = cat ? '' : 'none';
+}
+
 function populateMetaAhorroSelect(selectId, selectedId) {
-  const sel = document.getElementById(selectId);
-  const opciones = state.metas.filter(m => m.tipo === 'ahorro');
-  sel.innerHTML = '<option value="">Ninguna</option>' + opciones.map(m => `<option value="${m.id}">${m.nombre}</option>`).join('');
+  const sel = byId(selectId);
+  const opciones = state.metas.filter(m => m.tipo !== 'debt');
+  sel.innerHTML = '<option value="">Sin meta de ahorro</option>' + opciones.map(m => `<option value="${m.id}">Meta: ${esc(m.nombre)}</option>`).join('');
   sel.value = selectedId || '';
 }
 
 function updateGastoTarjetaVisibility() {
-  const fp = document.getElementById('g-formapago').value;
-  const tarjetaSel = document.getElementById('g-tarjetaid');
-  const metaSel = document.getElementById('g-metaahorro');
-  const capFields = document.getElementById('g-capital-fields');
-  // Siempre visible: en Cargo/Pago afecta saldo; en Efectivo es solo un vínculo visual (badge), sin efecto en cálculos.
-  tarjetaSel.style.display = '';
+  const fp = byId('g-formapago').value;
+  const usaTarjeta = fp === 'cargo' || fp === 'pago';
+  const metaSel = byId('g-metaahorro');
+  byId('g-tarjeta-fields').style.display = usaTarjeta ? '' : 'none';
+  if (!usaTarjeta) llenarTarjetas('g-categoria', 'g-tarjetaid', null); // efectivo: sin banco
+  byId('g-sin-tarjetas').style.display = (usaTarjeta && !state.deudas.length) ? '' : 'none';
+  if (usaTarjeta) byId('g-vinculo-note').style.display = 'none';
   metaSel.style.display = (fp === 'efectivo') ? '' : 'none';
-  if (metaSel.style.display === 'none') metaSel.value = '';
-  let showCapital = false;
-  if (fp === 'pago' && tarjetaSel.value) {
-    const d = state.deudas.find(x => x.id === tarjetaSel.value);
-    if (d && d.tipo === 'deuda') showCapital = true;
-  }
-  capFields.style.display = showCapital ? '' : 'none';
+  if (fp !== 'efectivo') metaSel.value = '';
+  const d = state.deudas.find(x => x.id === byId('g-tarjetaid').value);
+  byId('g-capital-fields').style.display = (fp === 'pago' && d && (d.tipo || 'tarjeta') !== 'tarjeta') ? '' : 'none';
 }
 
-/* Empareja la quincena actual con su "otra mitad" del mes (del 15 + del 30) para ver el total del mes.
-   Las semanas no se emparejan, cada una se ve sola. */
-function quincenasDelMes(q) {
-  if (!q) return [];
-  if ((q.tipoPeriodo || 'quincenal') !== 'quincenal') return [q];
-  const list = periodosDeVista('quincenal');
-  const idx = list.findIndex(p => p.id === q.id);
-  const tipoActual = detectarPlantilla(q.fechaInicio);
-  if (tipoActual === 'p30') {
-    const sig = list[idx + 1];
-    if (sig && detectarPlantilla(sig.fechaInicio) === 'p15') return [q, sig];
-  } else {
-    const ant = list[idx - 1];
-    if (ant && detectarPlantilla(ant.fechaInicio) === 'p30') return [ant, q];
-  }
-  return [q];
-}
-
-function renderCargoEfectivoResumen() {
-  const qs = quincenasDelMes(currentQuincena());
+function renderCargoEfectivoResumen(mes) {
   let cargo = 0, efectivo = 0;
-  qs.forEach(q => (q.gastos||[]).forEach(g => {
+  mes.gastos.forEach(g => {
     if (g.formaPago === 'pago') return; /* saldar tarjeta no es gasto del mes, no participa aquí */
-    if (g.formaPago === 'cargo') cargo += Number(g.presupuestado)||0;
-    else efectivo += Number(g.presupuestado)||0;
-  }));
+    if (g.formaPago === 'cargo') cargo += montoDe(g);
+    else efectivo += montoDe(g);
+  });
   const metaDebt = state.metas.find(m => m.tipo === 'debt' && m.objetivoInicial > 0);
   const cap = metaDebt ? Number(metaDebt.objetivoInicial) : null;
   const total = cargo + efectivo;
@@ -903,69 +1369,35 @@ function renderCargoEfectivoResumen() {
   const excede = cap != null && cargo > cap;
   return `<div class="fz-summary-card" style="display:block">
     <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">
-      Destinado del mes (${qs.length === 2 ? '2 quincenas' : 'este periodo'})
+      Destinado del mes
     </div>
-    <div class="fz-summary-row"><span class="fz-lbl" style="color:var(--coral-light)">A tarjeta</span><span class="fz-val" style="${excede ? 'color:var(--red-light)' : ''}">${money(cargo)}${cap != null ? ' / ' + money(cap) : ''}</span></div>
-    <div class="fz-summary-row" style="margin-top:4px"><span class="fz-lbl" style="color:var(--teal-light)">Efectivo / cuenta</span><span class="fz-val">${money(efectivo)}</span></div>
+    <div class="fz-summary-row"><span class="fz-lbl" style="color:var(--coral-light)">A tarjeta</span><span class="fz-val" style="${excede ? 'color:var(--red-light)' : ''}"><span class="amt">${money(cargo)}</span>${cap != null ? ` / <span class="amt">${money(cap)}</span>` : ''}</span></div>
+    <div class="fz-summary-row" style="margin-top:4px"><span class="fz-lbl" style="color:var(--teal-light)">Efectivo / cuenta</span><span class="fz-val"><span class="amt">${money(efectivo)}</span></span></div>
     <div class="fz-deuda-bar-track" style="margin-top:8px"><div class="fz-deuda-bar-fill" style="width:${pctCargo}%;background:var(--coral)"></div></div>
-    ${excede ? `<p style="font-size:11px;color:var(--red-light);margin-top:8px">Vas ${money(cargo-cap)} arriba de tu buffer de tarjetas (${money(cap)}) — ojo con seguir cargando.</p>` : (cap != null ? `<p style="font-size:11px;color:var(--text3);margin-top:8px">Buffer disponible en tarjetas: ${money(cap)}.</p>` : '')}
+    ${excede ? `<p style="font-size:11px;color:var(--red-light);margin-top:8px">Vas <span class="amt">${money(cargo-cap)}</span> arriba de tu buffer de tarjetas (<span class="amt">${money(cap)}</span>) — ojo con seguir cargando.</p>` : (cap != null ? `<p style="font-size:11px;color:var(--text3);margin-top:8px">Buffer disponible en tarjetas: <span class="amt">${money(cap)}</span>.</p>` : '')}
   </div>`;
 }
 
-function changeQuincena(dir) {
-  const list = periodosDeVista(state.vistaPeriodo);
-  const curIdx = currentQuincenaIndex();
-  const ni = curIdx + dir;
-  if (ni < 0 || ni >= list.length) return;
-  state.currentQuincenaId = list[ni].id;
-  save('fz_currentQuincenaId', state.currentQuincenaId);
-  renderQuincenaScreen();
-}
-
-/* Quincena modal (crear / editar header) */
+/* Modal de periodo: crea el documento del mes visible (cuando aún no tiene ninguno) o edita un documento existente */
 function openQuincenaModal(id) {
   editingGastoId = null;
   const isNew = !id;
-  const vista = isNew ? state.vistaPeriodo : ((state.quincenas.find(x => x.id === id) || {}).tipoPeriodo || 'quincenal');
-  document.getElementById('quincena-modal-title').textContent = isNew ? (vista === 'semanal' ? 'Nueva semana' : 'Nueva quincena') : 'Editar periodo';
+  const mes = mesVisible();
+  const q = isNew ? null : state.quincenas.find(x => x.id === id);
+  if (!isNew && !q) return;
+  document.getElementById('quincena-modal-title').textContent = isNew ? 'Empezar ' + mes.label : 'Editar periodo';
   document.getElementById('q-fuente').style.display = isNew ? '' : 'none';
   document.getElementById('quincena-modal-overlay').dataset.editId = id || '';
-  document.getElementById('quincena-modal-overlay').dataset.vista = vista;
-
-  const fuenteSel = document.getElementById('q-fuente');
-  if (vista === 'semanal') {
-    fuenteSel.innerHTML = `
-      <option value="semanal">Usar plantilla semanal</option>
-      <option value="anterior">Copiar de la semana anterior</option>
-      <option value="vacia">Empezar vacía</option>`;
-  } else {
-    fuenteSel.innerHTML = `
-      <option value="auto">Detectar plantilla automático (según fecha)</option>
-      <option value="p15">Usar plantilla "Del 15"</option>
-      <option value="p30">Usar plantilla "Del 30"</option>
-      <option value="anterior">Copiar de la quincena anterior</option>
-      <option value="vacia">Empezar vacía</option>`;
-  }
 
   if (isNew) {
-    const listaVista = periodosDeVista(vista);
-    const last = listaVista[listaVista.length - 1];
-    let inicio = '', fin = '', label = '';
-    if (last && last.fechaFin) {
-      const d = new Date(last.fechaFin + 'T00:00:00');
-      d.setDate(d.getDate() + 1);
-      inicio = d.toISOString().slice(0,10);
-      const d2 = new Date(d); d2.setDate(d2.getDate() + (vista === 'semanal' ? 6 : 15));
-      fin = d2.toISOString().slice(0,10);
-      label = `${fechaCorta(inicio)} - ${fechaCorta(fin)}`;
-    }
-    document.getElementById('q-label').value = label;
-    document.getElementById('q-inicio').value = inicio;
-    document.getElementById('q-fin').value = fin;
-    document.getElementById('q-ingresos').value = last ? last.ingresos : '';
-    document.getElementById('q-fuente').value = vista === 'semanal' ? 'semanal' : 'auto';
+    const previos = documentosDelMes(sumarMeses(mes.clave, -1));
+    const ingresosPrevios = previos.reduce((s, p) => s + (Number(p.ingresos) || 0), 0);
+    document.getElementById('q-label').value = mes.label;
+    document.getElementById('q-inicio').value = mes.fechaInicio;
+    document.getElementById('q-fin').value = mes.fechaFin;
+    document.getElementById('q-ingresos').value = ingresosPrevios || '';
+    document.getElementById('q-fuente').value = previos.length ? 'anterior' : 'plantillas';
   } else {
-    const q = state.quincenas.find(x => x.id === id);
     document.getElementById('q-label').value = q.label || '';
     document.getElementById('q-inicio').value = q.fechaInicio || '';
     document.getElementById('q-fin').value = q.fechaFin || '';
@@ -975,50 +1407,74 @@ function openQuincenaModal(id) {
 }
 function closeQuincenaModal() { document.getElementById('quincena-modal-overlay').classList.remove('open'); }
 
+/* Conceptos nuevos a partir de los del mes anterior (de todos sus documentos). No se copian los cargos de
+   suscripciones ni las mensualidades de una tabla de amortización: cada uno se registra con su botón (evita duplicarlos). */
+function copiarConceptos(origen) {
+  return origen.filter(g => !g.suscripcionId && !esPagoProgramado(g)).map(g => {
+    const monto = Number(g.gastado) || Number(g.presupuestado) || 0;
+    // Se conserva la forma de pago, para que un cargo o pago a tarjeta no se vuelva efectivo.
+    const conTarjeta = (g.formaPago === 'cargo' || g.formaPago === 'pago') && state.deudas.some(d => d.id === g.tarjetaId);
+    const copia = { id: uid(), ...camposTipo(tipoDe(g)), concepto: g.concepto || '', presupuestado: g.acumulador ? Number(g.presupuestado) || 0 : monto, gastado: 0, pagado: false, formaPago: conTarjeta ? g.formaPago : 'efectivo', tarjetaId: conTarjeta ? g.tarjetaId : null };
+    if (g.acumulador) Object.assign(copia, { acumulador: true, miniConceptos: [] });
+    return copia;
+  });
+}
+function gastosDePlantilla(key) {
+  return (state.plantillas[key] || []).map(g => {
+    const base = { id: uid(), ...camposTipo(tipoDe(g)), concepto: g.concepto || '', presupuestado: Number(g.presupuestado) || 0, gastado: 0, pagado: false, formaPago: 'efectivo', tarjetaId: null, montoCapital: null, metaAhorroId: null };
+    const itemFormaPago = g.formaPago || (g.vincularDeuda ? 'pago' : 'efectivo');
+    if (g.vincularDeuda && (itemFormaPago === 'cargo' || itemFormaPago === 'pago')) {
+      const d = state.deudas.find(x => x.nombre.toLowerCase() === g.vincularDeuda.toLowerCase());
+      if (d) { base.formaPago = itemFormaPago; base.tarjetaId = d.id; }
+    }
+    return base;
+  });
+}
+
 function confirmQuincena() {
   const editId = document.getElementById('quincena-modal-overlay').dataset.editId;
   const label = document.getElementById('q-label').value.trim();
   const fechaInicio = document.getElementById('q-inicio').value;
   const fechaFin = document.getElementById('q-fin').value;
   const ingresos = parseFloat(document.getElementById('q-ingresos').value) || 0;
+  /* Sin fecha de inicio el documento no pertenecería a ningún mes y dejaría de verse */
+  if (!fechaInicio || !fechaFin) { alert('Elige las fechas Desde y Hasta.'); return; }
+  if (fechaFin < fechaInicio) { alert('La fecha final no puede ser anterior a la inicial.'); return; }
 
+  let q;
   if (editId) {
-    const q = state.quincenas.find(x => x.id === editId);
+    q = state.quincenas.find(x => x.id === editId);
+    if (!q) { closeQuincenaModal(); return; }
     Object.assign(q, { label, fechaInicio, fechaFin, ingresos });
     saveQuincena(q);
   } else {
-    const vista = document.getElementById('quincena-modal-overlay').dataset.vista || 'quincenal';
     const fuente = document.getElementById('q-fuente').value;
-    const listaVista = periodosDeVista(vista);
-    const last = listaVista[listaVista.length - 1];
     let gastos = [];
-    if (fuente === 'anterior' && last && last.gastos) {
-      gastos = last.gastos.map(g => ({ id: uid(), tipo: g.tipo, concepto: g.concepto, presupuestado: g.presupuestado, gastado: 0, pagado: false, formaPago: 'efectivo', tarjetaId: null }));
-    } else if (fuente === 'vacia') {
-      gastos = [];
-    } else {
-      const key = fuente === 'p15' || fuente === 'p30' || fuente === 'semanal' ? fuente : detectarPlantilla(fechaInicio);
-      gastos = (state.plantillas[key] || []).map(g => {
-        const base = { id: uid(), tipo: g.tipo, concepto: g.concepto, presupuestado: g.presupuestado, gastado: 0, pagado: false, formaPago: 'efectivo', tarjetaId: null, montoCapital: null, metaAhorroId: null };
-        const itemFormaPago = g.formaPago || (g.vincularDeuda ? 'pago' : 'efectivo');
-        if (g.vincularDeuda && (itemFormaPago === 'cargo' || itemFormaPago === 'pago')) {
-          const d = state.deudas.find(x => x.nombre.toLowerCase() === g.vincularDeuda.toLowerCase());
-          if (d) { base.formaPago = itemFormaPago; base.tarjetaId = d.id; }
-        }
-        return base;
-      });
+    if (fuente === 'anterior') {
+      const previos = documentosDelMes(sumarMeses(fechaInicio.slice(0, 7), -1));
+      if (!previos.length) { alert('El mes anterior no tiene conceptos para copiar. Elige otra opción.'); return; }
+      gastos = copiarConceptos(previos.flatMap(p => p.gastos || []));
+    } else if (fuente === 'plantillas') {
+      gastos = [...gastosDePlantilla('p30'), ...gastosDePlantilla('p15')];
     }
-    const q = { id: uid(), label, fechaInicio, fechaFin, ingresos, ingresosExtra: [], gastos, tipoPeriodo: vista };
+    q = { id: uid(), label, fechaInicio, fechaFin, ingresos, ingresosExtra: [], gastos, tipoPeriodo: 'mensual' };
     state.quincenas.push(q);
-    state.currentQuincenaId = q.id;
-    save('fz_currentQuincenaId', state.currentQuincenaId);
     saveQuincena(q);
   }
+  mostrarMesDe(q);
   closeQuincenaModal();
   renderAll();
 }
 
+function esPagoProgramado(g) {
+  if (g.formaPago !== 'pago' || g.montoCapital == null) return false;
+  const d = state.deudas.find(x => x.id === g.tarjetaId);
+  return !!(d && getAmortSchedule(d));
+}
+
 function saveQuincena(q) {
+  /* Solo documentos reales: el objeto del mes (mesVisible) no tiene id y nunca se guarda */
+  if (!q || !q.id || q.docs) { console.error('saveQuincena: no es un documento real', q); return; }
   save('fz_quincenas', state.quincenas);
   if (db && fzCode) {
     const { id, ...rest } = q;
@@ -1027,77 +1483,119 @@ function saveQuincena(q) {
 }
 
 /* Gasto modal */
+function mostrarNota(id, texto) {
+  const el = byId(id);
+  el.textContent = texto || '';
+  el.style.display = texto ? '' : 'none';
+}
+/* Para las notas con cantidades (van en .amt para que el ojo las oculte). Sin texto del usuario. */
+function mostrarNotaHtml(id, html) {
+  const el = byId(id);
+  el.innerHTML = html || '';
+  el.style.display = html ? '' : 'none';
+}
+/* id: editar ese concepto (esté en el documento que esté); null: concepto nuevo en el documento de altas del mes visible */
 function openGastoModal(id) {
+  const hallado = id ? buscarGasto(id) : null;
+  if (id && !hallado) return;
+  if (!id && !docDeAltas()) { alert('Primero empieza el mes.'); return; }
+  const g = hallado ? hallado.g : null;
   editingGastoId = id;
-  const q = currentQuincena();
-  if (!q) return;
-  document.getElementById('gasto-modal-title').textContent = id ? 'Editar concepto' : 'Nuevo concepto';
-  populateTarjetaSelect('g-tarjetaid', null);
-  populateMetaAhorroSelect('g-metaahorro', null);
-  if (id) {
-    const g = q.gastos.find(x => x.id === id);
-    document.getElementById('g-tipo').value = g.tipo;
-    document.getElementById('g-concepto').value = g.concepto;
-    document.getElementById('g-presupuestado').value = g.presupuestado;
-    document.getElementById('g-acumulador').checked = !!g.acumulador;
-    document.getElementById('g-gastado').value = g.gastado;
-    document.getElementById('g-formapago').value = g.formaPago || 'efectivo';
-    if (g.tarjetaId) document.getElementById('g-tarjetaid').value = g.tarjetaId;
-    document.getElementById('g-capital').value = (g.montoCapital != null) ? g.montoCapital : '';
-    populateMetaAhorroSelect('g-metaahorro', g.metaAhorroId || null);
-    document.getElementById('g-pagado').checked = !!g.pagado;
-  } else {
-    document.getElementById('g-tipo').value = 'Fijos';
-    document.getElementById('g-concepto').value = '';
-    document.getElementById('g-presupuestado').value = '';
-    document.getElementById('g-acumulador').checked = false;
-    document.getElementById('g-gastado').value = '';
-    document.getElementById('g-formapago').value = 'efectivo';
-    document.getElementById('g-capital').value = '';
-    document.getElementById('g-pagado').checked = false;
-  }
+  byId('gasto-modal-title').textContent = g ? 'Editar concepto' : 'Nuevo concepto';
+  const formaPago = (g && g.formaPago) || 'efectivo';
+  const usaTarjeta = formaPago === 'cargo' || formaPago === 'pago';
+  byId('g-formapago').value = formaPago;
+  llenarTarjetas('g-categoria', 'g-tarjetaid', g && usaTarjeta ? g.tarjetaId : null);
+  populateMetaAhorroSelect('g-metaahorro', g ? g.metaAhorroId : null);
+  byId('g-tipo').value = g ? tipoDe(g) : '';
+  byId('g-concepto').value = g ? g.concepto : '';
+  byId('g-monto').value = (g && montoDe(g)) ? Math.round(montoDe(g) * 100) / 100 : '';
+  byId('g-acumulador').checked = !!(g && g.acumulador);
+  byId('g-capital').value = (g && g.montoCapital != null) ? g.montoCapital : '';
+  byId('g-pagado').checked = !!(g && g.pagado);
+
+  const vinculada = g && !usaTarjeta && g.tarjetaId ? state.deudas.find(x => x.id === g.tarjetaId) : null;
+  mostrarNota('g-vinculo-note', vinculada && (vinculada.tipo || 'tarjeta') !== 'tarjeta'
+    ? `Este concepto tiene un vínculo visual con ${vinculada.nombre}. En efectivo no se elige tarjeta, así que al guardar se quita (no cambia saldos).` : '');
+  const sinMonto = g && g.pagado && !g.acumulador && !Number(g.gastado) && Number(g.presupuestado) > 0;
+  byId('g-monto-note').dataset.texto = sinMonto ? `Está marcado como pagado sin monto (tenía previsto <span class="amt">${money(g.presupuestado)}</span>). Captúralo si ya lo pagaste.` : '';
+
   updateGastoAcumuladorVisibility();
   updateGastoTarjetaVisibility();
-  document.getElementById('gasto-modal-overlay').classList.add('open');
+  byId('gasto-modal-overlay').classList.add('open');
 }
-function closeGastoModal() { document.getElementById('gasto-modal-overlay').classList.remove('open'); }
+function closeGastoModal() { byId('gasto-modal-overlay').classList.remove('open'); }
 function updateGastoAcumuladorVisibility() {
-  const on = document.getElementById('g-acumulador').checked;
-  document.getElementById('g-gastado').style.display = on ? 'none' : '';
-  document.getElementById('g-acumulador-note').style.display = on ? '' : 'none';
+  const on = byId('g-acumulador').checked;
+  byId('g-monto').style.display = on ? 'none' : '';
+  byId('g-acumulador-note').style.display = on ? '' : 'none';
+  mostrarNotaHtml('g-monto-note', on ? '' : byId('g-monto-note').dataset.texto);
 }
 
 function confirmGasto() {
-  const q = currentQuincena();
-  if (!q) return;
+  /* Se escribe solo al documento dueño del concepto; uno nuevo va al documento de altas del mes visible */
+  const hallado = editingGastoId ? buscarGasto(editingGastoId) : null;
+  const q = hallado ? hallado.q : docDeAltas();
+  if (!q && !editingGastoId) { alert('Primero empieza el mes.'); return; }
   const concepto = document.getElementById('g-concepto').value.trim();
   if (!concepto) { alert('Escribe un concepto.'); return; }
   const formaPago = document.getElementById('g-formapago').value;
-  if ((formaPago === 'cargo' || formaPago === 'pago') && !state.deudas.length) {
-    alert('Primero agrega al menos una tarjeta en la pestaña "Tarjetas".'); return;
+  const usaTarjeta = formaPago === 'cargo' || formaPago === 'pago';
+  const tarjetaId = usaTarjeta ? (byId('g-tarjetaid').value || null) : null;
+  if (usaTarjeta && !tarjetaId) {
+    alert(state.deudas.length ? 'Elige la categoría y la tarjeta.' : 'Primero agrega al menos una tarjeta en la pestaña "Tarjetas".'); return;
   }
   const capitalVisible = document.getElementById('g-capital-fields').style.display !== 'none';
   const capitalRaw = document.getElementById('g-capital').value;
   const acumulador = document.getElementById('g-acumulador').checked;
-  const existing = editingGastoId ? q.gastos.find(x => x.id === editingGastoId) : null;
+  const existing = hallado ? hallado.g : null;
+  if (editingGastoId && !existing) { alert('Ese concepto ya no existe (quizá se borró en otro dispositivo).'); closeGastoModal(); return; }
   const miniConceptos = existing && existing.miniConceptos ? existing.miniConceptos : [];
+  const pagado = document.getElementById('g-pagado').checked;
+  const monto = parseFloat(byId('g-monto').value) || 0;
+
+  let gastado, presupuestado;
+  if (acumulador) {
+    gastado = miniConceptos.reduce((s,m) => s + (Number(m.monto)||0), 0);
+    presupuestado = existing ? Number(existing.presupuestado) || 0 : 0;
+  } else if (existing && igualMonto(monto, montoDe(existing)) && pagado === !!existing.pagado) {
+    // No cambió ni el monto ni el estado: se conservan los valores tal cual (no mueve saldos).
+    gastado = Number(existing.gastado) || 0;
+    presupuestado = Number(existing.presupuestado) || 0;
+  } else {
+    // Pendiente = gastado 0. Excepción: si sin estar pagado ya contaba como gastado, sigue contando.
+    const yaContaba = existing && !existing.pagado && Number(existing.gastado) > 0;
+    gastado = (pagado || yaContaba) ? monto : 0;
+    presupuestado = monto;
+  }
+
+  let montoCapital = null;
+  if (formaPago === 'pago') {
+    if (capitalVisible) {
+      if (capitalRaw !== '') montoCapital = parseFloat(capitalRaw) || 0;
+      const sinTocar = existing && montoCapital === existing.montoCapital && igualMonto(monto, montoDe(existing));
+      if (!sinTocar && montoCapital != null && !acumulador && montoCapital > monto + 0.005) { alert('El capital no puede ser mayor que el monto del pago.'); return; }
+    } else if (existing && existing.formaPago === 'pago' && existing.tarjetaId === tarjetaId && existing.montoCapital != null) {
+      montoCapital = existing.montoCapital;
+    }
+  }
+
   const data = {
-    tipo: document.getElementById('g-tipo').value,
+    ...camposTipo(byId('g-tipo').value),
     concepto,
-    presupuestado: parseFloat(document.getElementById('g-presupuestado').value) || 0,
+    presupuestado,
     acumulador,
     miniConceptos,
-    gastado: acumulador ? miniConceptos.reduce((s,m) => s + (Number(m.monto)||0), 0) : (parseFloat(document.getElementById('g-gastado').value) || 0),
+    gastado,
     formaPago,
-    tarjetaId: document.getElementById('g-tarjetaid').value || null,
-    montoCapital: (capitalVisible && capitalRaw !== '') ? parseFloat(capitalRaw) : null,
+    tarjetaId,
+    montoCapital,
     metaAhorroId: (formaPago === 'efectivo' && document.getElementById('g-metaahorro').value) ? document.getElementById('g-metaahorro').value : null,
-    pagado: document.getElementById('g-pagado').checked
+    pagado
   };
   if (!q.gastos) q.gastos = [];
-  if (editingGastoId) {
-    const g = q.gastos.find(x => x.id === editingGastoId);
-    Object.assign(g, data);
+  if (existing) {
+    Object.assign(existing, data);
   } else {
     q.gastos.push({ id: uid(), ...data });
   }
@@ -1107,20 +1605,26 @@ function confirmGasto() {
 }
 
 function toggleGastoPagado(gid) {
-  const q = currentQuincena();
-  if (!q) return;
-  const g = q.gastos.find(x => x.id === gid);
+  const r = buscarGasto(gid);
+  if (!r) return; // p. ej. se borró en otro dispositivo con el menú abierto
+  const { q, g } = r;
   g.pagado = !g.pagado;
+  if (!g.acumulador) {
+    // Al marcarlo, lo previsto pasa a gastado; al desmarcarlo vuelve a pendiente (sin perder el monto).
+    const gastado = Number(g.gastado) || 0, previsto = Number(g.presupuestado) || 0;
+    if (g.pagado && !gastado && previsto > 0) g.gastado = previsto;
+    else if (!g.pagado && gastado && igualMonto(gastado, previsto)) g.gastado = 0;
+  }
   saveQuincena(q);
   renderAll();
 }
 
 function deleteGasto(gid) {
-  const q = currentQuincena();
-  if (!q) return;
+  const r = buscarGasto(gid);
+  if (!r) return;
   if (!confirm('¿Eliminar este concepto?')) return;
-  q.gastos = q.gastos.filter(x => x.id !== gid);
-  saveQuincena(q);
+  r.q.gastos = r.q.gastos.filter(x => x.id !== gid);
+  saveQuincena(r.q);
   renderAll();
 }
 
@@ -1133,11 +1637,10 @@ function recalcGastoDesdeMinis(g) {
 
 function openMiniModal(gid) {
   currentMiniGastoId = gid;
-  const q = currentQuincena();
-  const g = q.gastos.find(x => x.id === gid);
-  document.getElementById('mini-modal-title').textContent = 'Mini-gastos — ' + g.concepto;
-  document.getElementById('mini-nombre').value = '';
-  document.getElementById('mini-monto').value = '';
+  const r = buscarGasto(gid);
+  if (!r) return;
+  document.getElementById('mini-modal-title').textContent = 'Mini-gastos — ' + r.g.concepto;
+  resetMiniForm();
   renderMiniList();
   document.getElementById('mini-modal-overlay').classList.add('open');
 }
@@ -1146,49 +1649,96 @@ function closeMiniModal() {
   renderAll();
 }
 function renderMiniList() {
-  const q = currentQuincena();
-  const g = q.gastos.find(x => x.id === currentMiniGastoId);
+  const r = buscarGasto(currentMiniGastoId);
+  if (!r) return;
+  const g = r.g;
   const el = document.getElementById('mini-list');
   const items = g.miniConceptos || [];
   if (!items.length) {
-    el.innerHTML = `<p style="font-size:11px;color:var(--text3);padding:2px 2px 8px">Sin mini-gastos todavía.</p>`;
+    el.innerHTML = `<p class="fz-help">Sin mini-gastos todavía.</p>`;
   } else {
-    el.innerHTML = items.map(m => `<div class="fz-gasto-item"><div class="fz-gasto-toprow">
-        <div class="fz-gasto-body"><div class="fz-gasto-nombre">${m.nombre}</div></div>
-        <div class="fz-gasto-amt">${money(m.monto)}</div>
-        <div class="fz-gasto-del" onclick="deleteMiniConcepto('${m.id}')">&times;</div>
-      </div></div>`).join('');
+    el.innerHTML = `<div class="list-card">${items.map(m => filaLista({ nombre: m.nombre, meta: 'Toca para editar', monto: m.monto,
+      editar: `editMiniConcepto('${m.id}')`, menu: `menuMini('${m.id}')` })).join('')}</div>`;
   }
   const total = items.reduce((s,m) => s + (Number(m.monto)||0), 0);
-  el.innerHTML += `<p style="text-align:right;font-size:12px;color:var(--teal-light);margin-top:6px;font-weight:600">Total: ${money(total)} / Presup. ${money(g.presupuestado)}</p>`;
+  el.innerHTML += `<p class="total-line">Total: <span class="amt">${money(total)}</span></p>`;
+}
+function menuMini(mid) {
+  const r = buscarGasto(currentMiniGastoId);
+  const m = r && (r.g.miniConceptos||[]).find(x => x.id === mid);
+  if (m) menuFila(m.nombre, () => editMiniConcepto(mid), () => deleteMiniConcepto(mid));
+}
+
+/* Botón principal de las listas con edición: "+ Agregar ..." o "Guardar cambios" */
+function modoEdicion(prefijo, textoAgregar, editando) {
+  byId(prefijo + '-btn').textContent = editando ? 'Guardar cambios' : textoAgregar;
+  byId(prefijo + '-cancel').style.display = editando ? '' : 'none';
+}
+let editingMiniId = null;
+function resetMiniForm() {
+  editingMiniId = null;
+  byId('mini-nombre').value = '';
+  byId('mini-monto').value = '';
+  modoEdicion('mini', 'Agregar mini-gasto', false);
+}
+function editMiniConcepto(mid) {
+  const r = buscarGasto(currentMiniGastoId);
+  const m = r && (r.g.miniConceptos||[]).find(x => x.id === mid);
+  if (!m) return;
+  editingMiniId = mid;
+  byId('mini-nombre').value = m.nombre;
+  byId('mini-monto').value = m.monto;
+  modoEdicion('mini', 'Agregar mini-gasto', true);
+  byId('mini-monto').focus();
 }
 function addMiniConcepto() {
   const nombre = document.getElementById('mini-nombre').value.trim();
   const monto = parseFloat(document.getElementById('mini-monto').value) || 0;
   if (!nombre) { alert('Escribe un nombre para el mini-gasto.'); return; }
-  const q = currentQuincena();
-  const g = q.gastos.find(x => x.id === currentMiniGastoId);
+  const r = buscarGasto(currentMiniGastoId);
+  if (!r) return;
+  const { q, g } = r;
   if (!g.miniConceptos) g.miniConceptos = [];
-  g.miniConceptos.push({ id: uid(), nombre, monto });
+  const m = editingMiniId ? g.miniConceptos.find(x => x.id === editingMiniId) : null;
+  if (m) Object.assign(m, { nombre, monto });
+  else g.miniConceptos.push({ id: uid(), nombre, monto });
   recalcGastoDesdeMinis(g);
   saveQuincena(q);
-  document.getElementById('mini-nombre').value = '';
-  document.getElementById('mini-monto').value = '';
+  resetMiniForm();
   renderMiniList();
 }
 function deleteMiniConcepto(mid) {
-  const q = currentQuincena();
-  const g = q.gastos.find(x => x.id === currentMiniGastoId);
+  if (!confirm('¿Eliminar este mini-gasto?')) return;
+  const r = buscarGasto(currentMiniGastoId);
+  if (!r) return;
+  const { q, g } = r;
   g.miniConceptos = (g.miniConceptos||[]).filter(m => m.id !== mid);
   recalcGastoDesdeMinis(g);
   saveQuincena(q);
+  if (editingMiniId === mid) resetMiniForm();
   renderMiniList();
 }
 
 /* ---------- INGRESO EXTRA ---------- */
+let editingIngresoId = null;
+function resetIngresoExtraForm() {
+  editingIngresoId = null;
+  byId('ie-nombre').value = '';
+  byId('ie-monto').value = '';
+  modoEdicion('ie', 'Agregar ingreso extra', false);
+}
+function editIngresoExtra(iid) {
+  const r = buscarIngresoExtra(iid);
+  if (!r) return;
+  const i = r.i;
+  editingIngresoId = iid;
+  byId('ie-nombre').value = i.nombre;
+  byId('ie-monto').value = i.monto;
+  modoEdicion('ie', 'Agregar ingreso extra', true);
+  byId('ie-monto').focus();
+}
 function openIngresoExtraModal() {
-  document.getElementById('ie-nombre').value = '';
-  document.getElementById('ie-monto').value = '';
+  resetIngresoExtraForm();
   renderIngresoExtraList();
   document.getElementById('ingreso-extra-modal-overlay').classList.add('open');
 }
@@ -1196,41 +1746,47 @@ function closeIngresoExtraModal() {
   document.getElementById('ingreso-extra-modal-overlay').classList.remove('open');
   renderAll();
 }
+/* Los ingresos extra del mes son los de todos sus documentos; cada fila se edita o borra en el suyo */
 function renderIngresoExtraList() {
-  const q = currentQuincena();
-  if (!q) return;
+  const mes = mesVisible();
   const el = document.getElementById('ingreso-extra-list');
-  const items = q.ingresosExtra || [];
+  const items = mes.docs.flatMap(q => (q.ingresosExtra || []).map(i => ({ i, q })));
   if (!items.length) {
-    el.innerHTML = `<p style="font-size:11px;color:var(--text3);padding:2px 2px 8px">Sin ingresos extra todavía.</p>`;
+    el.innerHTML = `<p class="fz-help">Sin ingresos extra todavía.</p>`;
   } else {
-    el.innerHTML = items.map(i => `<div class="fz-gasto-item"><div class="fz-gasto-toprow">
-        <div class="fz-gasto-body"><div class="fz-gasto-nombre">${i.nombre}</div></div>
-        <div class="fz-gasto-amt" style="color:var(--teal-light)">${money(i.monto)}</div>
-        <div class="fz-gasto-del" onclick="deleteIngresoExtra('${i.id}')">&times;</div>
-      </div></div>`).join('');
+    el.innerHTML = `<div class="list-card">${items.map(({ i, q }) => filaLista({ nombre: i.nombre,
+      meta: 'Toca para editar' + (mes.docs.length > 1 ? ` <span class="tag">${rangoCorto(q)}</span>` : ''), monto: i.monto, clase: 'is-positive',
+      editar: `editIngresoExtra('${i.id}')`, menu: `menuIngreso('${i.id}')` })).join('')}</div>`;
   }
-  const total = ingresoExtraTotal(q);
-  el.innerHTML += `<p style="text-align:right;font-size:12px;color:var(--teal-light);margin-top:6px;font-weight:600">Total extra: ${money(total)}</p>`;
+  el.innerHTML += `<p class="total-line">Total extra: <span class="amt">${money(ingresoExtraTotal(mes))}</span></p>`;
+}
+function menuIngreso(iid) {
+  const r = buscarIngresoExtra(iid);
+  if (r) menuFila(r.i.nombre, () => editIngresoExtra(iid), () => deleteIngresoExtra(iid));
 }
 function addIngresoExtra() {
   const nombre = document.getElementById('ie-nombre').value.trim();
   const monto = parseFloat(document.getElementById('ie-monto').value) || 0;
   if (!nombre) { alert('Escribe un nombre para el ingreso extra.'); return; }
-  const q = currentQuincena();
-  if (!q) return;
+  /* Editar: en el documento dueño del ingreso. Nuevo: en el documento de altas del mes visible. */
+  const hallado = editingIngresoId ? buscarIngresoExtra(editingIngresoId) : null;
+  const q = hallado ? hallado.q : docDeAltas();
+  if (!q) { alert('Primero empieza el mes.'); return; }
   if (!q.ingresosExtra) q.ingresosExtra = [];
-  q.ingresosExtra.push({ id: uid(), nombre, monto });
+  const i = hallado ? hallado.i : null;
+  if (i) Object.assign(i, { nombre, monto });
+  else q.ingresosExtra.push({ id: uid(), nombre, monto });
   saveQuincena(q);
-  document.getElementById('ie-nombre').value = '';
-  document.getElementById('ie-monto').value = '';
+  resetIngresoExtraForm();
   renderIngresoExtraList();
 }
 function deleteIngresoExtra(iid) {
-  const q = currentQuincena();
-  if (!q) return;
-  q.ingresosExtra = (q.ingresosExtra||[]).filter(i => i.id !== iid);
-  saveQuincena(q);
+  const r = buscarIngresoExtra(iid);
+  if (!r) return;
+  if (!confirm('¿Eliminar este ingreso extra?')) return;
+  r.q.ingresosExtra = (r.q.ingresosExtra||[]).filter(i => i.id !== iid);
+  saveQuincena(r.q);
+  if (editingIngresoId === iid) resetIngresoExtraForm();
   renderIngresoExtraList();
 }
 
@@ -1245,60 +1801,57 @@ function savePlantillas() {
 }
 
 function openPlantillaModal() {
-  plantillaTab = state.vistaPeriodo === 'semanal' ? 'semanal' : 'p15';
-  ['p15','p30','semanal'].forEach(t => document.getElementById('pt-tab-'+t).classList.toggle('active', t === plantillaTab));
+  plantillaTab = 'p15';
+  marcarPlantillaTab();
   renderPlantillaList();
   document.getElementById('plantilla-modal-overlay').classList.add('open');
 }
 function closePlantillaModal() { document.getElementById('plantilla-modal-overlay').classList.remove('open'); renderAll(); }
 function switchPlantillaTab(tab) {
   plantillaTab = tab;
-  ['p15','p30','semanal'].forEach(t => document.getElementById('pt-tab-'+t).classList.toggle('active', t === tab));
+  marcarPlantillaTab();
   renderPlantillaList();
+}
+function marcarPlantillaTab() {
+  ['p15','p30'].forEach(t => {
+    const b = document.getElementById('pt-tab-' + t);
+    b.classList.toggle('active', t === plantillaTab);
+    b.setAttribute('aria-pressed', String(t === plantillaTab));
+  });
 }
 function renderPlantillaList() {
   const el = document.getElementById('plantilla-list');
   const items = state.plantillas[plantillaTab] || [];
   const total = items.reduce((s,i) => s + (Number(i.presupuestado)||0), 0);
   const totalCargo = items.filter(i => i.formaPago === 'cargo').reduce((s,i) => s + (Number(i.presupuestado)||0), 0);
-  if (!items.length) { el.innerHTML = `<p style="font-size:11px;color:var(--text3);padding:6px 2px">Sin conceptos en esta plantilla.</p>`; return; }
+  if (!items.length) { el.innerHTML = `<p class="fz-help">Sin conceptos en esta plantilla.</p>`; return; }
   const badgeTxt = (i) => {
     if (!i.formaPago || i.formaPago === 'efectivo') return '';
     return (i.formaPago === 'cargo' ? ' · Cargo → ' : ' · Pago → ') + (i.vincularDeuda || '?');
   };
-  el.innerHTML = items.map(i => `<div class="fz-gasto-item"><div class="fz-gasto-toprow">
-      <div class="fz-gasto-body" onclick="openPlantillaItemModal('${i.id}')">
-        <div class="fz-gasto-nombre">${i.concepto}</div>
-        <div class="fz-gasto-meta">${TIPO_LABEL[i.tipo]}${badgeTxt(i)}</div>
-      </div>
-      <div class="fz-gasto-amt" onclick="openPlantillaItemModal('${i.id}')">${money(i.presupuestado)}</div>
-      <div class="fz-gasto-del" onclick="deletePlantillaItem('${i.id}')">&times;</div>
-    </div></div>`).join('') + `<p style="text-align:right;font-size:11px;color:var(--text2);margin-top:6px">Total: ${money(total)} · A tarjeta: ${money(totalCargo)}</p>`;
+  el.innerHTML = `<div class="list-card">${items.map(i => filaLista({ nombre: i.concepto, meta: TIPO_LABEL[tipoDe(i)] + esc(badgeTxt(i)), monto: i.presupuestado,
+      editar: `openPlantillaItemModal('${i.id}')`, menu: `menuPlantillaItem('${i.id}')` })).join('')}</div>`
+    + `<p class="total-line">Total: <span class="amt">${money(total)}</span> · A tarjeta: <span class="amt">${money(totalCargo)}</span></p>`;
+}
+function menuPlantillaItem(id) {
+  const i = (state.plantillas[plantillaTab] || []).find(x => x.id === id);
+  if (i) menuFila(i.concepto, () => openPlantillaItemModal(id), () => deletePlantillaItem(id));
 }
 function updatePlantillaItemVisibility() {
   const fp = document.getElementById('pi-formapago').value;
-  document.getElementById('pi-vincular').style.display = (fp === 'cargo' || fp === 'pago') ? '' : 'none';
+  const usaTarjeta = fp === 'cargo' || fp === 'pago';
+  byId('pi-tarjeta-fields').style.display = usaTarjeta ? '' : 'none';
+  if (!usaTarjeta) llenarTarjetas('pi-categoria', 'pi-vincular', null, true);
 }
 function openPlantillaItemModal(id) {
   editingPlantillaItemId = id;
   document.getElementById('plantilla-item-modal-title').textContent = id ? 'Editar concepto' : 'Nuevo concepto';
-  const selVincular = document.getElementById('pi-vincular');
-  selVincular.innerHTML = '<option value="">Elige tarjeta/deuda</option>' +
-    state.deudas.map(d => `<option value="${d.nombre}">${d.nombre}</option>`).join('');
-  if (id) {
-    const i = state.plantillas[plantillaTab].find(x => x.id === id);
-    document.getElementById('pi-tipo').value = i.tipo;
-    document.getElementById('pi-concepto').value = i.concepto;
-    document.getElementById('pi-presupuestado').value = i.presupuestado;
-    document.getElementById('pi-formapago').value = i.formaPago || (i.vincularDeuda ? 'pago' : 'efectivo');
-    selVincular.value = i.vincularDeuda || '';
-  } else {
-    document.getElementById('pi-tipo').value = 'Fijos';
-    document.getElementById('pi-concepto').value = '';
-    document.getElementById('pi-presupuestado').value = '';
-    document.getElementById('pi-formapago').value = 'efectivo';
-    selVincular.value = '';
-  }
+  const i = id ? (state.plantillas[plantillaTab] || []).find(x => x.id === id) : null;
+  byId('pi-tipo').value = i ? tipoDe(i) : '';
+  byId('pi-concepto').value = i ? i.concepto : '';
+  byId('pi-monto').value = i ? i.presupuestado : '';
+  byId('pi-formapago').value = i ? (i.formaPago || (i.vincularDeuda ? 'pago' : 'efectivo')) : 'efectivo';
+  llenarTarjetas('pi-categoria', 'pi-vincular', (i && i.vincularDeuda) || null, true);
   updatePlantillaItemVisibility();
   document.getElementById('plantilla-item-modal-overlay').classList.add('open');
 }
@@ -1307,7 +1860,10 @@ function confirmPlantillaItem() {
   const concepto = document.getElementById('pi-concepto').value.trim();
   if (!concepto) { alert('Escribe un concepto.'); return; }
   const formaPago = document.getElementById('pi-formapago').value;
-  const data = { tipo: document.getElementById('pi-tipo').value, concepto, presupuestado: parseFloat(document.getElementById('pi-presupuestado').value) || 0, formaPago, vincularDeuda: (formaPago === 'cargo' || formaPago === 'pago') ? (document.getElementById('pi-vincular').value || null) : null };
+  const usaTarjeta = formaPago === 'cargo' || formaPago === 'pago';
+  const vincular = usaTarjeta ? (byId('pi-vincular').value || null) : null;
+  if (usaTarjeta && !vincular) { alert(state.deudas.length ? 'Elige la categoría y la tarjeta.' : 'Primero agrega una tarjeta en la pestaña "Tarjetas".'); return; }
+  const data = { ...camposTipo(byId('pi-tipo').value), concepto, presupuestado: parseFloat(byId('pi-monto').value) || 0, formaPago, vincularDeuda: vincular };
   if (!state.plantillas[plantillaTab]) state.plantillas[plantillaTab] = [];
   if (editingPlantillaItemId) {
     const i = state.plantillas[plantillaTab].find(x => x.id === editingPlantillaItemId);
@@ -1351,54 +1907,87 @@ function renderDeudaCard(d, i) {
   const proxPago = formatFechaCorta(proximaFechaDia(d.diaPago));
   const esPrestamo = d.tipo !== 'tarjeta';
   const ac = esPrestamo ? deudaAcumulado(d.id) : null;
-  return `<div class="fz-deuda-card">
-      <div class="fz-deuda-top">
-        <div class="fz-deuda-nombre"><span class="fz-deuda-order">${i+1}</span>${d.nombre}</div>
-        <div class="fz-deuda-saldo">${saldo <= 0 ? '¡Libre! 🎉' : money(saldo)}</div>
+  const datos = [
+    limite > 0 ? `<div>Límite<b><span class="amt">${money(limite)}</span></b></div>` : '',
+    disponible != null ? `<div>Disponible<b style="color:var(--teal-light)"><span class="amt">${money(disponible)}</span></b></div>` : '',
+    proxCorte ? `<div>Próx. corte<b>${proxCorte}</b></div>` : '',
+    proxPago ? `<div>Próx. pago<b>${proxPago}</b></div>` : '',
+    d.tasaInteres ? `<div>Interés<b>${esc(d.tasaInteres)}%</b></div>` : ''
+  ].join('');
+  const prox = proximoPagoProgramado(d);
+  let botonPago = '';
+  if (prox) botonPago = `<button type="button" class="btn btn-money btn-block" onclick="registrarPagoProgramado('${d.id}')"><span>Registrar pago programado · ${formatFechaCorta(new Date(prox.fecha+'T00:00:00'))} · <span class="amt">${money(prox.capital+prox.interes+prox.gps+prox.iva+prox.comision)}</span></span></button>`;
+  else if (saldo > 0) botonPago = `<button type="button" class="btn btn-money btn-block" onclick="registrarPagoTarjeta('${d.id}')">${UI.icono('pago')} Registrar pago</button>`;
+  return `<article class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="fz-deuda-order">${i+1}</span>${esc(d.nombre)}</div>
+        <button type="button" class="btn-more" aria-label="Opciones de ${esc(d.nombre)}" onclick="menuDeuda('${d.id}')">${UI.icono('mas')}</button>
       </div>
+      <div class="card-amount">${saldo <= 0 ? '<span class="status status--ok">Sin deuda</span>' : `<span class="amt">${money(saldo)}</span>`}</div>
       ${limite > 0 ? `<div class="fz-deuda-bar-track"><div class="fz-deuda-bar-fill" style="width:${pct}%;background:${barGradient}"></div></div>` : ''}
-      <div class="fz-deuda-meta-grid">
-        ${limite > 0 ? `<div>Límite: <b>${money(limite)}</b></div>` : '<div></div>'}
-        ${disponible != null ? `<div>Disponible: <b style="color:var(--teal-light)">${money(disponible)}</b></div>` : '<div></div>'}
-        ${proxCorte ? `<div>Próx. corte: <b>${proxCorte}</b></div>` : '<div></div>'}
-        ${proxPago ? `<div>Próx. pago: <b>${proxPago}</b></div>` : '<div></div>'}
-        ${d.tasaInteres ? `<div>Interés: <b>${d.tasaInteres}%</b></div>` : '<div></div>'}
-      </div>
-      ${esPrestamo ? `<div style="background:var(--bg3);border-radius:10px;padding:9px 10px;margin-top:8px;font-size:12.5px;color:var(--text2);cursor:pointer" onclick="openDeudaExtraModal('${d.id}','gastosMensualidad')">
-        Pagado acumulado: <b style="color:var(--text)">${money(ac.total)}</b><br>
-        Capital: <b style="color:var(--teal-light)">${money(ac.capital)}</b> · Interés: <b style="color:var(--red-light)">${money(ac.interes)}</b> · Extras: <b style="color:var(--amber-light)">${money(ac.extras)} &rsaquo;</b>
-      </div>` : ''}
-      ${(d.tipo === 'automotriz' || d.tipo === 'hipotecario') ? `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border-radius:10px;padding:9px 10px;margin-top:8px;font-size:12.5px;color:var(--text2);cursor:pointer" onclick="openDeudaExtraModal('${d.id}','gastosExtra')">
-        <span>Gastos extra <span style="color:var(--text3)">(comisión, tapetes...)</span></span>
-        <b style="color:var(--text)">${money((d.gastosExtra||[]).reduce((s,g)=>s+(Number(g.monto)||0),0))} &rsaquo;</b>
-      </div>` : ''}
-      ${esPrestamo ? `<button class="fz-add-gasto-btn" style="margin-top:8px" onclick="openAmortModal('${d.id}')">Configurar tabla de amortización</button>` : ''}
-      ${(() => { const prox = proximoPagoProgramado(d); return prox ? `<button class="fz-add-gasto-btn" style="margin-top:8px" onclick="registrarPagoProgramado('${d.id}')">Registrar pago programado (${formatFechaCorta(new Date(prox.fecha+'T00:00:00'))}) — ${money(prox.capital+prox.interes+prox.gps+prox.iva+prox.comision)}</button>` : ''; })()}
-      <div class="fz-deuda-actions">
-        <button class="btn btn-cancel" onclick="openDeudaModal('${d.id}')">Editar</button>
-        <button class="btn btn-cancel" style="color:var(--red-light)" onclick="deleteDeuda('${d.id}')">Eliminar</button>
-      </div>
-    </div>`;
+      ${datos ? `<div class="facts">${datos}</div>` : ''}
+      ${esPrestamo ? `<button type="button" class="notice" onclick="openDeudaExtraModal('${d.id}','gastosMensualidad')">
+        <span class="notice-text">Pagado acumulado: <b style="color:var(--text)"><span class="amt">${money(ac.total)}</span></b><br>
+        Capital: <b style="color:var(--teal-light)"><span class="amt">${money(ac.capital)}</span></b> · Interés: <b style="color:var(--red-light)"><span class="amt">${money(ac.interes)}</span></b> · Extras: <b style="color:var(--amber-light)"><span class="amt">${money(ac.extras)}</span></b></span>${UI.icono('chevron')}
+      </button>` : ''}
+      ${(d.tipo === 'automotriz' || d.tipo === 'hipotecario') ? `<button type="button" class="notice" onclick="openDeudaExtraModal('${d.id}','gastosExtra')">
+        <span class="notice-text">Gastos extra (comisión, tapetes...): <b style="color:var(--text)"><span class="amt">${money(deudaGastosExtraTotal(d.id))}</span></b></span>${UI.icono('chevron')}
+      </button>` : ''}
+      ${botonPago}
+    </article>`;
 }
 
 function renderTarjetasScreen() {
   const el = document.getElementById('fz-tarjetas-content');
-  let html = '';
+  if (!state.deudas.length) {
+    el.innerHTML = `<div class="empty-state">${UI.icono('pago')}<p class="empty-title">Sin tarjetas ni deudas</p><p>Toca + Tarjeta para agregar la primera.</p></div>`;
+    return;
+  }
+  const total = state.deudas.reduce((s,d) => s + Math.max(0, tarjetaSaldoActual(d.id)), 0);
+  const conLimite = state.deudas.filter(d => (d.tipo || 'tarjeta') === 'tarjeta' && Number(d.limite) > 0);
+  const disponible = conLimite.reduce((s,d) => s + Math.max(0, Number(d.limite) - tarjetaSaldoActual(d.id)), 0);
+  const prox = state.deudas.filter(d => d.diaPago && tarjetaSaldoActual(d.id) > 0)
+    .map(d => ({ d, f: proximaFechaDia(Number(d.diaPago)) })).sort((a,b) => a.f - b.f)[0];
+  const pildoras = (conLimite.length ? `<div class="pill pill--teal"><span class="pill-label">Disponible en tarjetas</span><span class="pill-value"><span class="amt">${money(disponible)}</span></span></div>` : '')
+    + (prox ? `<div class="pill pill--amber"><span class="pill-label">Próximo pago</span><span class="pill-value">${formatFechaCorta(prox.f)} · ${esc(prox.d.nombre)}</span></div>` : '');
+
+  let html = `<section class="hero">
+    <div class="hero-top"><span class="hero-label">Deuda total</span>${UI.botonOjo()}</div>
+    <div class="hero-amount ${total > 0 ? 'is-negative' : ''}"><span class="amt">${money(total)}</span></div>
+    ${pildoras ? `<div class="pills">${pildoras}</div>` : ''}
+  </section>`;
+
   CATEGORIA_DEUDA.forEach(cat => {
     const items = orderedDeudas().filter(d => (d.tipo || 'tarjeta') === cat.key);
-    const [c1, c2] = DEUDA_COLOR_STOPS[cat.metal];
-    html += `<div class="fz-tipo-hdr" style="margin-top:18px;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg, ${c2}40, ${c2}00)">
-      <span class="fz-tipo-name"><span class="fz-tipo-dot" style="background:${c1}"></span>${cat.label}</span>
-      <span class="fz-tipo-totals">${items.length} ${items.length === 1 ? 'apartado' : 'apartados'}</span>
-    </div>`;
-    if (!items.length) {
-      html += `<p style="font-size:11px;color:var(--text3);padding:2px 2px 6px">Sin ${cat.label.toLowerCase()} todavía.</p>`;
-    } else {
-      items.forEach((d, i) => { html += renderDeudaCard(d, i); });
-    }
-    html += `<button class="fz-add-gasto-btn" onclick="openDeudaModal(null,'${cat.key}')">+ Agregar a ${cat.label}</button>`;
+    if (!items.length) return;
+    html += `<h2 class="section-title">${cat.label}</h2>` + items.map(renderDeudaCard).join('');
   });
   el.innerHTML = html;
+}
+
+function menuDeuda(id) {
+  const d = state.deudas.find(x => x.id === id);
+  if (!d) return;
+  UI.hoja({ titulo: d.nombre, acciones: [
+    { texto: 'Editar', tipo: 'editar', icono: 'editar', alElegir: () => openDeudaModal(id) },
+    d.tipo !== 'tarjeta' && { texto: 'Tabla de amortización', icono: 'lista', alElegir: () => openAmortModal(id) },
+    (d.tipo === 'automotriz' || d.tipo === 'hipotecario') && { texto: 'Gastos extra', tipo: 'agregar', icono: 'agregar', alElegir: () => openDeudaExtraModal(id, 'gastosExtra') },
+    { texto: 'Eliminar', tipo: 'peligro', icono: 'eliminar', alElegir: () => deleteDeuda(id) }
+  ] });
+}
+
+/* Abre el formulario de gasto ya lleno como pago a esa tarjeta/deuda. No guarda nada por sí solo. */
+function registrarPagoTarjeta(id) {
+  const mes = mesVisible(), d = state.deudas.find(x => x.id === id);
+  if (!docDeAltas(mes)) { alert('Primero empieza el mes.'); return; }
+  if (!d) return;
+  openGastoModal(null);
+  byId('gasto-modal-title').textContent = `Pago a ${d.nombre} · ${mes.label}`;
+  byId('g-formapago').value = 'pago';
+  llenarTarjetas('g-categoria', 'g-tarjetaid', id);
+  byId('g-concepto').value = ('Pago ' + d.nombre).slice(0, 40);
+  byId('g-pagado').checked = true;
+  updateGastoTarjetaVisibility();
 }
 
 function openDeudaModal(id, presetTipo) {
@@ -1428,18 +2017,78 @@ function openDeudaModal(id, presetTipo) {
     document.getElementById('d-interes').value = '';
     document.getElementById('d-color').value = 'red';
   }
+  CAMPOS_DEUDA_VALIDADOS.forEach(campo => marcarError(campo, ''));
+  mostrarErrorGeneral('');
+  mostrarNotaHtml('d-saldo-actual', id ? `Hoy la app calcula un saldo de <span class="amt">${money(tarjetaSaldoActual(id))}</span>.` : '');
   updateDeudaTipoVisibility();
   document.getElementById('deuda-modal-overlay').classList.add('open');
 }
 function closeDeudaModal() { document.getElementById('deuda-modal-overlay').classList.remove('open'); }
+
+const TIPO_DEUDA_AYUDA = {
+  tarjeta: 'Tarjeta de crédito: con límite, día de corte y día límite de pago.',
+  deuda: 'Préstamo o deuda personal que vas abonando.',
+  automotriz: 'Crédito de auto: admite tabla de amortización y gastos extra.',
+  hipotecario: 'Crédito de casa: admite tabla de amortización y gastos extra.'
+};
 function updateDeudaTipoVisibility() {
   const tipo = document.getElementById('d-tipo').value;
-  document.getElementById('d-deuda-acum-fields').style.display = tipo !== 'tarjeta' ? '' : 'none';
+  const esTarjeta = tipo === 'tarjeta';
+  byId('d-tipo-help').textContent = TIPO_DEUDA_AYUDA[tipo] || '';
+  byId('d-saldo-label').textContent = esTarjeta ? 'Saldo inicial: cuánto debes ($)' : 'Saldo inicial del préstamo ($)';
+  document.getElementById('d-deuda-acum-fields').style.display = esTarjeta ? 'none' : '';
+  // Límite y corte son de tarjeta; si una deuda ya tenía el dato, se sigue mostrando.
+  byId('d-field-limite').style.display = (esTarjeta || byId('d-limite').value) ? '' : 'none';
+  byId('d-field-corte').style.display = (esTarjeta || byId('d-corte').value) ? '' : 'none';
+}
+
+const CAMPOS_DEUDA_VALIDADOS = ['d-nombre','d-saldoinicial','d-limite','d-acumcapital','d-acuminteres','d-corte','d-diapago','d-interes'];
+function marcarError(campo, mensaje) {
+  byId(campo).classList.toggle('fz-invalid', !!mensaje);
+  const el = byId('err-' + campo);
+  if (!el) return;
+  el.textContent = mensaje || '';
+  el.classList.toggle('show', !!mensaje);
+}
+function mostrarErrorGeneral(mensaje) {
+  byId('d-error-general').textContent = mensaje || '';
+  byId('d-error-general').classList.toggle('show', !!mensaje);
+}
+/* Devuelve el mensaje de error de un campo numérico opcional, o '' si está bien */
+function errorNumero(campo, { min, max, entero }) {
+  const input = byId(campo);
+  if (input.validity && input.validity.badInput) return 'Escribe un número válido.';
+  if (input.value === '') return '';
+  const n = Number(input.value);
+  if (!isFinite(n) || (entero && !Number.isInteger(n))) return entero ? 'Escribe un número entero.' : 'Escribe un número válido.';
+  if (n < min || (max != null && n > max)) return max != null ? `Debe estar entre ${min} y ${max}.` : 'No puede ser negativo.';
+  return '';
+}
+function validarDeuda() {
+  const nombre = byId('d-nombre').value.trim();
+  const anterior = editingDeudaId ? state.deudas.find(x => x.id === editingDeudaId) : null;
+  const renombrada = !anterior || (anterior.nombre || '').toLowerCase() !== nombre.toLowerCase();
+  const errores = {
+    'd-nombre': !nombre ? 'Escribe un nombre para identificarla.'
+      : (renombrada && state.deudas.some(x => x.id !== editingDeudaId && (x.nombre||'').trim().toLowerCase() === nombre.toLowerCase()) ? 'Ya tienes una con ese nombre.' : ''),
+    'd-saldoinicial': errorNumero('d-saldoinicial', { min: 0 }),
+    'd-limite': errorNumero('d-limite', { min: 0 }),
+    'd-acumcapital': errorNumero('d-acumcapital', { min: 0 }),
+    'd-acuminteres': errorNumero('d-acuminteres', { min: 0 }),
+    'd-corte': errorNumero('d-corte', { min: 1, max: 31, entero: true }),
+    'd-diapago': errorNumero('d-diapago', { min: 1, max: 31, entero: true }),
+    'd-interes': errorNumero('d-interes', { min: 0, max: 500 })
+  };
+  CAMPOS_DEUDA_VALIDADOS.forEach(campo => marcarError(campo, errores[campo]));
+  const primero = CAMPOS_DEUDA_VALIDADOS.find(campo => errores[campo]);
+  mostrarErrorGeneral(primero ? 'Revisa los campos marcados en rojo.' : '');
+  if (primero) byId(primero).focus();
+  return !primero;
 }
 
 function confirmDeuda() {
+  if (!validarDeuda()) return;
   const nombre = document.getElementById('d-nombre').value.trim();
-  if (!nombre) { alert('Escribe un nombre.'); return; }
   const data = {
     nombre,
     tipo: document.getElementById('d-tipo').value,
@@ -1454,8 +2103,10 @@ function confirmDeuda() {
   };
   if (editingDeudaId) {
     const d = state.deudas.find(x => x.id === editingDeudaId);
+    const nombreAnterior = d.nombre;
     Object.assign(d, data);
     saveDeuda(d);
+    renombrarEnPlantillas(nombreAnterior, d.nombre);
   } else {
     const d = { id: uid(), orden: state.deudas.length, ...data };
     state.deudas.push(d);
@@ -1473,8 +2124,19 @@ function saveDeuda(d) {
   }
 }
 
+/* Las plantillas vinculan por nombre: al renombrar una tarjeta se actualizan para no romper el vínculo */
+function renombrarEnPlantillas(antes, despues) {
+  if (!antes || antes === despues) return;
+  let cambio = false;
+  Object.values(state.plantillas).forEach(lista => (Array.isArray(lista) ? lista : []).forEach(i => {
+    if (i.vincularDeuda && i.vincularDeuda.toLowerCase() === antes.toLowerCase()) { i.vincularDeuda = despues; cambio = true; }
+  }));
+  if (cambio) savePlantillas();
+}
+
 function deleteDeuda(id) {
-  if (!confirm('¿Eliminar esta tarjeta/deuda?')) return;
+  const ligadas = state.suscripciones.filter(s => s.tarjetaId === id).length;
+  if (!confirm('¿Eliminar esta tarjeta/deuda?' + (ligadas ? `\n\nTiene ${ligadas} suscripción(es) ligada(s): tendrás que asignarles otra tarjeta.` : ''))) return;
   state.deudas = state.deudas.filter(x => x.id !== id);
   save('fz_deudas', state.deudas);
   if (db && fzCode) db.collection('households').doc(fzCode).collection('fz_deudas').doc(id).delete().catch(err => console.error(err));
@@ -1490,8 +2152,7 @@ function openDeudaExtraModal(id, kind) {
   const d = state.deudas.find(x => x.id === id);
   const titulo = currentDeudaExtraKind === 'gastosExtra' ? 'Gastos extra — ' : 'Dentro de mensualidad — ';
   document.getElementById('deuda-extra-modal-title').textContent = titulo + d.nombre;
-  document.getElementById('de-nombre').value = '';
-  document.getElementById('de-monto').value = '';
+  resetDeudaExtraForm();
   renderDeudaExtraList();
   document.getElementById('deuda-extra-modal-overlay').classList.add('open');
 }
@@ -1504,16 +2165,18 @@ function renderDeudaExtraList() {
   const el = document.getElementById('deuda-extra-list');
   const items = d[currentDeudaExtraKind] || [];
   if (!items.length) {
-    el.innerHTML = `<p style="font-size:11px;color:var(--text3);padding:2px 2px 8px">Sin gastos todavía.</p>`;
+    el.innerHTML = `<p class="fz-help">Sin gastos todavía.</p>`;
   } else {
-    el.innerHTML = items.map(g => `<div class="fz-gasto-item"><div class="fz-gasto-toprow">
-        <div class="fz-gasto-body"><div class="fz-gasto-nombre">${g.nombre}</div></div>
-        <div class="fz-gasto-amt">${money(g.monto)}</div>
-        <div class="fz-gasto-del" onclick="deleteDeudaExtra('${g.id}')">&times;</div>
-      </div></div>`).join('');
+    el.innerHTML = `<div class="list-card">${items.map(g => filaLista({ nombre: g.nombre, meta: 'Toca para editar', monto: g.monto,
+      editar: `editDeudaExtra('${g.id}')`, menu: `menuDeudaExtra('${g.id}')` })).join('')}</div>`;
   }
   const total = (d[currentDeudaExtraKind]||[]).reduce((s,g) => s + (Number(g.monto)||0), 0);
-  el.innerHTML += `<p style="text-align:right;font-size:12px;color:var(--teal-light);margin-top:6px;font-weight:600">Total: ${money(total)}</p>`;
+  el.innerHTML += `<p class="total-line">Total: <span class="amt">${money(total)}</span></p>`;
+}
+function menuDeudaExtra(gid) {
+  const d = state.deudas.find(x => x.id === currentDeudaExtraId);
+  const g = d && (d[currentDeudaExtraKind]||[]).find(x => x.id === gid);
+  if (g) menuFila(g.nombre, () => editDeudaExtra(gid), () => deleteDeudaExtra(gid));
 }
 function addDeudaExtra() {
   const nombre = document.getElementById('de-nombre').value.trim();
@@ -1521,16 +2184,36 @@ function addDeudaExtra() {
   if (!nombre) { alert('Escribe un nombre.'); return; }
   const d = state.deudas.find(x => x.id === currentDeudaExtraId);
   if (!d[currentDeudaExtraKind]) d[currentDeudaExtraKind] = [];
-  d[currentDeudaExtraKind].push({ id: uid(), nombre, monto });
+  const g = editingDeudaExtraId ? d[currentDeudaExtraKind].find(x => x.id === editingDeudaExtraId) : null;
+  if (g) Object.assign(g, { nombre, monto });
+  else d[currentDeudaExtraKind].push({ id: uid(), nombre, monto });
   saveDeuda(d);
-  document.getElementById('de-nombre').value = '';
-  document.getElementById('de-monto').value = '';
+  resetDeudaExtraForm();
   renderDeudaExtraList();
 }
+let editingDeudaExtraId = null;
+function resetDeudaExtraForm() {
+  editingDeudaExtraId = null;
+  byId('de-nombre').value = '';
+  byId('de-monto').value = '';
+  modoEdicion('de', 'Agregar gasto extra', false);
+}
+function editDeudaExtra(gid) {
+  const d = state.deudas.find(x => x.id === currentDeudaExtraId);
+  const g = (d[currentDeudaExtraKind]||[]).find(x => x.id === gid);
+  if (!g) return;
+  editingDeudaExtraId = gid;
+  byId('de-nombre').value = g.nombre;
+  byId('de-monto').value = g.monto;
+  modoEdicion('de', 'Agregar gasto extra', true);
+  byId('de-monto').focus();
+}
 function deleteDeudaExtra(gid) {
+  if (!confirm('¿Eliminar este gasto?')) return;
   const d = state.deudas.find(x => x.id === currentDeudaExtraId);
   d[currentDeudaExtraKind] = (d[currentDeudaExtraKind]||[]).filter(g => g.id !== gid);
   saveDeuda(d);
+  if (editingDeudaExtraId === gid) resetDeudaExtraForm();
   renderDeudaExtraList();
 }
 
@@ -1575,10 +2258,11 @@ function registrarPagoProgramado(deudaId) {
   const d = state.deudas.find(x => x.id === deudaId);
   const row = proximoPagoProgramado(d);
   if (!row) { alert('No hay más pagos programados en la tabla de amortización.'); return; }
-  const q = currentQuincena();
-  if (!q) { alert('Abre o crea una quincena primero.'); return; }
+  const mes = mesVisible();
+  const q = docDeAltas(mes); // documento real donde se guarda
+  if (!q) { alert('Primero empieza el mes.'); return; }
   const totalMensualidad = row.capital + row.interes;
-  if (!confirm(`¿Registrar el pago de ${formatFechaCorta(new Date(row.fecha+'T00:00:00'))} en la quincena actual?\n\nCapital: ${money(row.capital)}\nInterés: ${money(row.interes)}\nGPS: ${money(row.gps)}\nIVA: ${money(row.iva)}${row.comision ? '\nComisión: '+money(row.comision) : ''}`)) return;
+  if (!confirm(`¿Registrar el pago de ${formatFechaCorta(new Date(row.fecha+'T00:00:00'))} en ${mes.label}?\n\nCapital: ${money(row.capital)}\nInterés: ${money(row.interes)}\nGPS: ${money(row.gps)}\nIVA: ${money(row.iva)}${row.comision ? '\nComisión: '+money(row.comision) : ''}`)) return;
   if (!q.gastos) q.gastos = [];
   q.gastos.push({
     id: uid(), tipo: 'Fijos', concepto: `Mensualidad ${d.nombre}`,
@@ -1602,12 +2286,7 @@ function openAmortModal(id) {
   currentAmortDeudaId = id;
   const d = state.deudas.find(x => x.id === id);
   document.getElementById('amort-modal-title').textContent = 'Tabla de amortización — ' + d.nombre;
-  document.getElementById('am-fecha').value = '';
-  document.getElementById('am-capital').value = '';
-  document.getElementById('am-interes').value = '';
-  document.getElementById('am-gps').value = '';
-  document.getElementById('am-iva').value = '';
-  document.getElementById('am-comision').value = '';
+  resetAmortForm();
   document.getElementById('amort-plantilla-row').style.display = (!d.tablaAmortizacion || !d.tablaAmortizacion.length) ? '' : 'none';
   renderAmortList();
   document.getElementById('amort-modal-overlay').classList.add('open');
@@ -1622,19 +2301,23 @@ function renderAmortList() {
   const rows = d.tablaAmortizacion || [];
   const usadas = d.amortizacionUsadas || [];
   if (!rows.length) {
-    el.innerHTML = `<p style="font-size:11px;color:var(--text3);padding:2px 2px 8px">Sin filas todavía.</p>`;
+    el.innerHTML = `<p class="fz-help">Sin filas todavía.</p>`;
   } else {
-    el.innerHTML = rows.map(r => {
+    const amt = n => `<span class="amt">${money(n)}</span>`;
+    el.innerHTML = `<div class="list-card">${rows.map(r => {
       const total = r.capital + r.interes + (r.gps||0) + (r.iva||0) + (r.comision||0);
       const usado = usadas.includes(r.fecha);
-      return `<div class="fz-gasto-item"><div class="fz-gasto-toprow">
-        <div class="fz-gasto-body"><div class="fz-gasto-nombre">${formatFechaCorta(new Date(r.fecha+'T00:00:00'))}${usado ? ' <span class="fz-gasto-tc" style="background:var(--teal2);color:var(--teal-light)">Ya registrado</span>' : ''}</div>
-          <div class="fz-gasto-meta">Cap. ${money(r.capital)} · Int. ${money(r.interes)}${r.gps?' · GPS '+money(r.gps):''}${r.iva?' · IVA '+money(r.iva):''}</div></div>
-        <div class="fz-gasto-amt">${money(total)}</div>
-        <div class="fz-gasto-del" onclick="deleteAmortRow('${r.id}')">&times;</div>
-      </div></div>`;
-    }).join('');
+      return filaLista({ nombre: nombreFilaAmort(r), monto: total,
+        meta: `${usado ? '<span class="status status--ok">Ya registrado</span> ' : ''}<span>Cap. ${amt(r.capital)} · Int. ${amt(r.interes)}${r.gps?' · GPS '+amt(r.gps):''}${r.iva?' · IVA '+amt(r.iva):''}${r.comision?' · Com. '+amt(r.comision):''}</span>`,
+        editar: `editAmortRow('${r.id}')`, menu: `menuAmort('${r.id}')` });
+    }).join('')}</div>`;
   }
+}
+function nombreFilaAmort(r) { return `${formatFechaCorta(new Date(r.fecha+'T00:00:00'))} ${r.fecha.slice(0,4)}`; }
+function menuAmort(rid) {
+  const d = state.deudas.find(x => x.id === currentAmortDeudaId);
+  const r = d && (d.tablaAmortizacion||[]).find(x => x.id === rid);
+  if (r) menuFila('Pago del ' + nombreFilaAmort(r), () => editAmortRow(rid), () => deleteAmortRow(rid));
 }
 function addAmortRow() {
   const fecha = document.getElementById('am-fecha').value;
@@ -1644,27 +2327,56 @@ function addAmortRow() {
   if (capital <= 0 && interes <= 0) { alert('Captura al menos capital o interés.'); return; }
   const d = state.deudas.find(x => x.id === currentAmortDeudaId);
   if (!d.tablaAmortizacion) d.tablaAmortizacion = [];
-  d.tablaAmortizacion.push({
-    id: uid(), fecha, capital, interes,
+  const fila = editingAmortId ? d.tablaAmortizacion.find(r => r.id === editingAmortId) : null;
+  // La fecha identifica cada pago (para saber cuáles ya se registraron), así que no puede repetirse.
+  if (d.tablaAmortizacion.some(r => r !== fila && r.fecha === fecha)) { alert('Ya hay un pago programado con esa fecha.'); return; }
+  const valores = {
+    fecha, capital, interes,
     gps: parseFloat(document.getElementById('am-gps').value) || 0,
     iva: parseFloat(document.getElementById('am-iva').value) || 0,
     comision: parseFloat(document.getElementById('am-comision').value) || 0
-  });
+  };
+  if (fila) {
+    const fechaAnterior = fila.fecha;
+    Object.assign(fila, valores);
+    const usadas = d.amortizacionUsadas || [];
+    if (fechaAnterior !== fecha && usadas.includes(fechaAnterior)) {
+      d.amortizacionUsadas = usadas.filter(f => f !== fechaAnterior).concat(fecha); // sigue "ya registrado"
+    }
+  } else {
+    d.tablaAmortizacion.push({ id: uid(), ...valores });
+  }
   d.tablaAmortizacion.sort((a,b) => a.fecha.localeCompare(b.fecha));
   saveDeuda(d);
-  document.getElementById('am-fecha').value = '';
-  document.getElementById('am-capital').value = '';
-  document.getElementById('am-interes').value = '';
-  document.getElementById('am-gps').value = '';
-  document.getElementById('am-iva').value = '';
-  document.getElementById('am-comision').value = '';
+  resetAmortForm();
   document.getElementById('amort-plantilla-row').style.display = 'none';
   renderAmortList();
 }
+let editingAmortId = null;
+const CAMPOS_AMORT = ['fecha','capital','interes','gps','iva','comision'];
+function resetAmortForm() {
+  editingAmortId = null;
+  CAMPOS_AMORT.forEach(c => byId('am-' + c).value = '');
+  mostrarNota('am-nota', '');
+  modoEdicion('am', 'Agregar pago programado', false);
+}
+function editAmortRow(rid) {
+  const d = state.deudas.find(x => x.id === currentAmortDeudaId);
+  const r = (d.tablaAmortizacion||[]).find(x => x.id === rid);
+  if (!r) return;
+  editingAmortId = rid;
+  CAMPOS_AMORT.forEach(c => byId('am-' + c).value = r[c] || '');
+  mostrarNota('am-nota', (d.amortizacionUsadas||[]).includes(r.fecha)
+    ? 'Este pago ya se registró: cambiar la fila no modifica el concepto del mes (edítalo allá si hace falta).' : '');
+  modoEdicion('am', 'Agregar pago programado', true);
+  byId('am-fecha').focus();
+}
 function deleteAmortRow(rid) {
+  if (!confirm('¿Eliminar este pago programado?')) return;
   const d = state.deudas.find(x => x.id === currentAmortDeudaId);
   d.tablaAmortizacion = (d.tablaAmortizacion||[]).filter(r => r.id !== rid);
   saveDeuda(d);
+  if (editingAmortId === rid) resetAmortForm();
   renderAmortList();
 }
 function cargarPlantillaMarch2020() {
@@ -1685,6 +2397,9 @@ function montoAhorrado(metaId) {
   }));
   return total;
 }
+function aportacionesTotal(m) { return (m.aportaciones || []).reduce((s,a) => s + (Number(a.monto)||0), 0); }
+/* Avance de una meta de ahorro = gastos ligados (pagados) + aportaciones manuales */
+function totalMeta(m) { return montoAhorrado(m.id) + aportacionesTotal(m); }
 
 function saveMeta(m) {
   save('fz_metas', state.metas);
@@ -1694,7 +2409,7 @@ function saveMeta(m) {
   }
 }
 function deleteMeta(id) {
-  if (!confirm('¿Eliminar este apartado?')) return;
+  if (!confirm('¿Eliminar esta meta y sus aportaciones manuales? Los gastos ligados se quedan en sus meses.')) return;
   state.metas = state.metas.filter(x => x.id !== id);
   save('fz_metas', state.metas);
   if (db && fzCode) db.collection('households').doc(fzCode).collection('fz_metas').doc(id).delete().catch(err => console.error(err));
@@ -1703,8 +2418,15 @@ function deleteMeta(id) {
 
 function openMetaModal(id) {
   editingMetaId = id;
-  document.getElementById('meta-modal-title').textContent = id ? 'Editar apartado' : 'Nuevo apartado';
+  document.getElementById('meta-modal-title').textContent = id ? 'Editar meta' : 'Nueva meta de ahorro';
   const m = id ? state.metas.find(x => x.id === id) : null;
+
+  const esDeuda = !!(m && m.tipo === 'debt');
+  byId('m-meta-field').style.display = esDeuda ? 'none' : '';
+  byId('m-debt-fields').style.display = esDeuda ? '' : 'none';
+  byId('m-deudas').innerHTML = esDeuda ? state.deudas.map(d => `<label class="fz-check-row"><input type="checkbox" value="${d.id}" ${(m.deudaIds||[]).includes(d.id) ? 'checked' : ''}>${esc(d.nombre)}</label>`).join('') : '';
+  byId('m-objetivo-inicial').value = esDeuda ? (m.objetivoInicial || '') : '';
+  byId('m-fecha').value = (m && m.fechaObjetivo) || '';
 
   if (m) {
     document.getElementById('m-nombre').value = m.nombre;
@@ -1726,7 +2448,16 @@ function confirmMeta() {
   const donde = document.getElementById('m-donde').value.trim();
   const color = document.getElementById('m-color').value;
   const meta = parseFloat(document.getElementById('m-meta').value) || 0;
-  const data = { nombre, tipo: 'ahorro', donde, color, meta };
+  const existente = editingMetaId ? state.metas.find(x => x.id === editingMetaId) : null;
+  // Se respeta el tipo que ya tenía (las metas de liquidar deudas no se convierten en ahorro al editarlas).
+  const tipo = (existente && existente.tipo) || 'ahorro';
+  const data = { nombre, tipo, donde, color, fechaObjetivo: byId('m-fecha').value || null };
+  if (tipo === 'debt') {
+    data.deudaIds = Array.from(byId('m-deudas').querySelectorAll('input:checked')).map(i => i.value);
+    data.objetivoInicial = parseFloat(byId('m-objetivo-inicial').value) || data.deudaIds.reduce((s,id) => s + tarjetaSaldoActual(id), 0);
+  } else {
+    data.meta = meta;
+  }
   if (editingMetaId) {
     const m = state.metas.find(x => x.id === editingMetaId);
     Object.assign(m, data);
@@ -1750,25 +2481,48 @@ function recalcularMetaDebt(id) {
 function renderPlanScreen() {
   const el = document.getElementById('fz-plan-content');
   if (!state.metas.length) {
-    el.innerHTML = `<div class="empty-state" style="margin-top:24px"><p>Todavía no tienes apartados. Agrega uno abajo.</p></div>`;
+    el.innerHTML = `<div class="empty-state">${UI.icono('pendiente')}<p class="empty-title">Sin metas de ahorro</p><p>Toca + Meta para crear la primera.</p></div>`;
     return;
   }
-  el.innerHTML = state.metas.map(m => {
-    let actual, meta, pct, subtitulo;
+  const amt = n => `<span class="amt">${money(n)}</span>`;
+  const deAhorro = state.metas.filter(m => m.tipo !== 'debt');
+  const ahorrado = deAhorro.reduce((s,m) => s + totalMeta(m), 0);
+  const objetivo = deAhorro.reduce((s,m) => s + (Number(m.meta)||0), 0);
+  const falta = deAhorro.reduce((s,m) => s + (Number(m.meta) > 0 ? Math.max(0, Number(m.meta) - totalMeta(m)) : 0), 0);
+
+  const hero = `<section class="hero">
+    <div class="hero-top"><span class="hero-label">Ahorrado</span>${UI.botonOjo()}</div>
+    <div class="hero-amount is-positive">${amt(ahorrado)}</div>
+    <div class="pills">
+      <div class="pill pill--blue"><span class="pill-label">Objetivo</span><span class="pill-value">${amt(objetivo)}</span></div>
+      <div class="pill pill--amber"><span class="pill-label">Falta</span><span class="pill-value">${amt(falta)}</span></div>
+    </div>
+  </section>`;
+
+  el.innerHTML = hero + state.metas.map(m => {
+    let actual, meta, pct, datos;
     if (m.tipo === 'debt') {
       const saldoCombinado = (m.deudaIds||[]).reduce((s, id) => s + tarjetaSaldoActual(id), 0);
       meta = Number(m.objetivoInicial) || 0;
       actual = Math.max(0, meta - saldoCombinado);
       pct = meta > 0 ? Math.min(100, actual / meta * 100) : 0;
       const nombresDeudas = (m.deudaIds||[]).map(id => { const d = state.deudas.find(x=>x.id===id); return d ? d.nombre : '?'; }).join(' + ');
-      subtitulo = nombresDeudas ? `${nombresDeudas} · saldo restante: ${money(saldoCombinado)}` : 'Selecciona tarjetas en "Editar" para activar esta meta';
+      datos = nombresDeudas
+        ? `<div>Liquidar<b>${esc(nombresDeudas)}</b></div><div>Saldo restante<b>${amt(saldoCombinado)}</b></div>`
+        : '<div class="facts-wide">Elige las tarjetas en el menú "⋯", "Editar", para activar esta meta.</div>';
     } else {
-      actual = montoAhorrado(m.id);
+      actual = totalMeta(m);
       meta = Number(m.meta) || 0;
       pct = meta > 0 ? Math.min(100, actual / meta * 100) : (actual > 0 ? 100 : 0);
-      subtitulo = 'Se alimenta de conceptos "Ahorro" vinculados en Quincena';
+      datos = `<div>Gastos ligados<b>${amt(montoAhorrado(m.id))}</b></div><div>Aportaciones<b>${amt(aportacionesTotal(m))}</b></div>`
+        + (meta > actual ? `<div>Faltan<b>${amt(meta - actual)}</b></div>` : '');
     }
-    return `<div class="fz-deuda-card">
+    const fecha = textoFechaMeta(m, actual, meta);
+    return `<article class="card">
+      <div class="card-head">
+        <div class="card-title">${esc(m.nombre)}</div>
+        <button type="button" class="btn-more" aria-label="Opciones de ${esc(m.nombre)}" onclick="menuMeta('${m.id}')">${UI.icono('mas')}</button>
+      </div>
       <div class="fz-ring-wrap">
         <div class="fz-ring-box">
           <div class="fz-ring" style="background:${ringGradient(m.color, pct)}"></div>
@@ -1776,21 +2530,390 @@ function renderPlanScreen() {
           <div class="fz-ring-pct">${Math.round(pct)}%</div>
         </div>
         <div class="fz-ring-info">
-          <div class="fz-deuda-nombre" style="font-size:15px">${m.nombre}</div>
-          <div class="fz-ring-amt" style="color:var(--teal-light)">${money(actual)}${meta > 0 ? ' / ' + money(meta) : ''}</div>
+          <div class="fz-ring-amt" style="color:var(--teal-light)">${amt(actual)}${meta > 0 ? ' / ' + amt(meta) : ''}</div>
         </div>
       </div>
-      <div class="fz-deuda-meta-grid">
-        <div style="grid-column:1/-1">${subtitulo}</div>
-        ${m.donde ? `<div style="grid-column:1/-1">Guardado en: <b>${m.donde}</b></div>` : ''}
+      <div class="facts">
+        ${datos}
+        ${fecha ? `<div class="facts-wide fz-frase">${fecha}</div>` : ''}
+        ${m.donde ? `<div class="facts-wide">Guardado en<b>${esc(m.donde)}</b></div>` : ''}
       </div>
-      <div class="fz-deuda-actions">
-        <button class="btn btn-cancel" onclick="openMetaModal('${m.id}')">Editar</button>
-        ${m.tipo === 'debt' ? `<button class="btn btn-cancel" onclick="recalcularMetaDebt('${m.id}')">Recalcular meta</button>` : ''}
-        <button class="btn btn-cancel" style="color:var(--red-light)" onclick="deleteMeta('${m.id}')">Eliminar</button>
-      </div>
-    </div>`;
+      ${m.tipo !== 'debt' ? `<button type="button" class="btn btn-add btn-block" onclick="openAportModal('${m.id}')">${UI.icono('agregar')} Aportación</button>` : ''}
+    </article>`;
   }).join('');
+}
+
+function menuMeta(id) {
+  const m = state.metas.find(x => x.id === id);
+  if (!m) return;
+  const esDeuda = m.tipo === 'debt';
+  UI.hoja({ titulo: m.nombre, acciones: [
+    { texto: 'Editar', tipo: 'editar', icono: 'editar', alElegir: () => openMetaModal(id) },
+    !esDeuda && { texto: 'Ver movimientos', icono: 'lista', alElegir: () => openAportModal(id) },
+    esDeuda && { texto: 'Recalcular meta', icono: 'recalcular', alElegir: () => recalcularMetaDebt(id) },
+    { texto: 'Eliminar', tipo: 'peligro', icono: 'eliminar', alElegir: () => deleteMeta(id) }
+  ] });
+}
+
+function textoFechaMeta(m, actual, meta) {
+  if (!m.fechaObjetivo) return '';
+  const fin = new Date(m.fechaObjetivo + 'T00:00:00');
+  const dias = Math.round((fin - hoySinHora()) / 86400000);
+  let texto = `Para el <b>${fechaCorta(m.fechaObjetivo)} ${fin.getFullYear()}</b>`;
+  if (meta > 0 && actual >= meta) return texto + ' · ¡Cumplida!';
+  if (dias < 0) return texto + ' · la fecha ya pasó';
+  texto += ` · faltan ${dias} ${dias === 1 ? 'día' : 'días'}`;
+  if (meta > actual && dias > 0) texto += ` · ≈ <span class="amt">${money((meta - actual) / Math.max(1, Math.ceil(dias / 30.4)))}</span> al mes`;
+  return texto;
+}
+
+/* Aportaciones manuales y gastos ligados de una meta */
+let currentAportMetaId = null;
+let editingAportId = null;
+function openAportModal(metaId) {
+  const m = state.metas.find(x => x.id === metaId);
+  if (!m) return;
+  currentAportMetaId = metaId;
+  byId('aport-modal-title').textContent = 'Movimientos — ' + m.nombre;
+  resetAportForm();
+  renderAportList();
+  byId('aport-modal-overlay').classList.add('open');
+}
+function closeAportModal() {
+  byId('aport-modal-overlay').classList.remove('open');
+  renderAll();
+}
+function resetAportForm() {
+  editingAportId = null;
+  byId('ap-monto').value = '';
+  byId('ap-nota').value = '';
+  byId('ap-fecha').value = fechaISO(new Date());
+  modoEdicion('ap', 'Agregar aportación', false);
+}
+function renderAportList() {
+  const m = state.metas.find(x => x.id === currentAportMetaId);
+  if (!m) return;
+  const aportaciones = [...(m.aportaciones || [])].sort((a,b) => (b.fecha||'').localeCompare(a.fecha||''));
+  const ligados = [];
+  state.quincenas.forEach(q => (q.gastos||[]).forEach(g => { if (g.metaAhorroId === m.id) ligados.push({ q, g }); }));
+  let html = aportaciones.map(a => filaLista({ nombre: a.nota || 'Aportación', meta: `${fechaCorta(a.fecha)} · manual · toca para editar`,
+      monto: a.monto, clase: 'is-positive', editar: `editAportacion('${a.id}')`, menu: `menuAport('${a.id}')` })).join('');
+  /* Los gastos ligados no se editan aquí: tocar abre el gasto (de este mes o de hace meses) */
+  html += ligados.reverse().map(({ q, g }) => `<div class="list-row">
+      <button type="button" class="row-main" onclick="irAGasto('${g.id}')"><span class="row-title">${esc(g.concepto)}</span><span class="row-meta">Gasto de ${esc(nombrePeriodo(q))}${g.pagado ? '' : ' · pendiente, aún no suma'} · abrir &rsaquo;</span></button>
+      <span class="row-amount ${g.pagado ? '' : 'is-muted'}"><span class="amt">${money(montoDe(g))}</span></span>
+    </div>`).join('');
+  html = html ? `<div class="list-card">${html}</div>` : `<p class="fz-help">Sin movimientos todavía.</p>`;
+  byId('aport-list').innerHTML = html + `<p class="total-line">Total ahorrado: <span class="amt">${money(totalMeta(m))}</span></p>`;
+}
+function menuAport(aid) {
+  const m = state.metas.find(x => x.id === currentAportMetaId);
+  const a = m && (m.aportaciones || []).find(x => x.id === aid);
+  if (a) menuFila(a.nota || 'Aportación', () => editAportacion(aid), () => deleteAportacion(aid));
+}
+function editAportacion(aid) {
+  const m = state.metas.find(x => x.id === currentAportMetaId);
+  const a = m && (m.aportaciones || []).find(x => x.id === aid);
+  if (!a) return;
+  editingAportId = aid;
+  byId('ap-monto').value = a.monto;
+  byId('ap-nota').value = a.nota || '';
+  byId('ap-fecha').value = a.fecha || '';
+  modoEdicion('ap', 'Agregar aportación', true);
+  byId('ap-monto').focus();
+}
+function guardarAportacion() {
+  const m = state.metas.find(x => x.id === currentAportMetaId);
+  if (!m) return;
+  const monto = parseFloat(byId('ap-monto').value) || 0;
+  if (monto <= 0) { alert('Escribe un monto mayor a cero.'); return; }
+  const valores = { monto, nota: byId('ap-nota').value.trim(), fecha: byId('ap-fecha').value || fechaISO(new Date()) };
+  if (!m.aportaciones) m.aportaciones = [];
+  const a = editingAportId ? m.aportaciones.find(x => x.id === editingAportId) : null;
+  if (a) Object.assign(a, valores);
+  else m.aportaciones.push({ id: uid(), ...valores });
+  saveMeta(m);
+  resetAportForm();
+  renderAportList();
+}
+function deleteAportacion(aid) {
+  if (!confirm('¿Eliminar esta aportación?')) return;
+  const m = state.metas.find(x => x.id === currentAportMetaId);
+  if (!m) return;
+  m.aportaciones = (m.aportaciones || []).filter(a => a.id !== aid);
+  saveMeta(m);
+  if (editingAportId === aid) resetAportForm();
+  renderAportList();
+}
+/* Abre un gasto de cualquier mes para editarlo. Se guarda en su propio documento y no cambia el mes que se está viendo. */
+function irAGasto(gid) {
+  if (!buscarGasto(gid)) return;
+  byId('aport-modal-overlay').classList.remove('open');
+  switchFzScreen('fz-quincena');
+  openGastoModal(gid);
+}
+
+/* ---------- SUSCRIPCIONES / PAGOS RECURRENTES ----------
+   Se guardan en households/{codigo}/fz_meta/suscripciones como { items: { id: {...} } }.
+   Nunca se registran solas: siempre con el botón, para que dos teléfonos no dupliquen. */
+const FRECUENCIAS = {
+  mensual: { label: 'Cada mes', meses: 1 },
+  bimestral: { label: 'Cada 2 meses', meses: 2 },
+  trimestral: { label: 'Cada 3 meses', meses: 3 },
+  semestral: { label: 'Cada 6 meses', meses: 6 },
+  anual: { label: 'Cada año', meses: 12 }
+};
+let editingSusId = null;
+
+function mesesEntreCargos(s) { return (FRECUENCIAS[s.frecuencia] || FRECUENCIAS.mensual).meses; }
+function mesKey(fecha) { return fechaISO(fecha).slice(0,7); }
+/* Fecha del cargo en ese mes (mes 0-11), o null si ese mes no toca. Día 31 en mes corto = último día. */
+function cargoEnMes(s, anio, mes) {
+  const cada = mesesEntreCargos(s);
+  if (cada > 1 && (mes + 1 - (Number(s.mesCargo) || 1)) % cada !== 0) return null;
+  const ultimo = new Date(anio, mes + 1, 0).getDate();
+  return new Date(anio, mes, Math.min(Number(s.diaCargo) || 1, ultimo));
+}
+function cargosEntre(s, desde, hasta) {
+  const lista = [];
+  for (let i = 0; i < 24; i++) {
+    const primero = new Date(desde.getFullYear(), desde.getMonth() + i, 1);
+    if (primero > hasta) break;
+    const c = cargoEnMes(s, primero.getFullYear(), primero.getMonth());
+    if (c && c >= desde && c <= hasta) lista.push(c);
+  }
+  return lista;
+}
+function registroSuscripcion(susId, mes) {
+  for (const q of state.quincenas) {
+    const g = (q.gastos||[]).find(x => x.suscripcionId === susId && x.suscripcionMes === mes);
+    if (g) return { q, g };
+  }
+  return null;
+}
+function proximoCargo(s) {
+  const hoy = hoySinHora();
+  for (let i = 0; i <= 24; i++) {
+    const primero = new Date(hoy.getFullYear(), hoy.getMonth() + i, 1);
+    const c = cargoEnMes(s, primero.getFullYear(), primero.getMonth());
+    if (c && c >= hoy && !registroSuscripcion(s.id, mesKey(c))) return c;
+  }
+  return null;
+}
+function rangoPeriodo(q) {
+  return {
+    inicio: q.fechaInicio ? new Date(q.fechaInicio + 'T00:00:00') : null,
+    fin: q.fechaFin ? new Date(q.fechaFin + 'T00:00:00') : null
+  };
+}
+/* Qué cargo se registraría en el mes completo (del 1 al último día), esté en el documento que esté. null = no toca. */
+function cargoARegistrar(s, mes) {
+  const { inicio, fin } = rangoPeriodo(mes);
+  const candidatos = (inicio && fin) ? cargosEntre(s, inicio, fin) : [];
+  if (!candidatos.length) return null;
+  const libre = candidatos.find(c => !registroSuscripcion(s.id, mesKey(c)));
+  return libre ? { fecha: libre, registrado: false } : { fecha: candidatos[0], registrado: true };
+}
+function suscripcionesPorRegistrar(mes) {
+  const { inicio, fin } = rangoPeriodo(mes);
+  if (!inicio || !fin) return 0;
+  return state.suscripciones.filter(s => s.activa !== false &&
+    cargosEntre(s, inicio, fin).some(c => !registroSuscripcion(s.id, mesKey(c)))).length;
+}
+
+function susDocRef() { return db.collection('households').doc(fzCode).collection('fz_meta').doc('suscripciones'); }
+function datosSuscripcion(s) { const { id, ...rest } = s; return rest; }
+function saveSuscripcion(s) {
+  save('fz_suscripciones', state.suscripciones);
+  // merge: solo toca esta suscripción, no pisa las que haya agregado el otro teléfono
+  if (db && fzCode) susDocRef().set({ items: { [s.id]: datosSuscripcion(s) } }, { merge: true }).catch(err => console.error(err));
+}
+function deleteSuscripcion(id) {
+  if (!confirm('¿Eliminar esta suscripción? Los gastos que ya registraste se quedan.')) return;
+  state.suscripciones = state.suscripciones.filter(s => s.id !== id);
+  save('fz_suscripciones', state.suscripciones);
+  if (db && fzCode) {
+    // Un set con merge no quita llaves de un mapa: hay que borrarla explícitamente (o reescribir el documento).
+    const FieldValue = firebase.firestore.FieldValue;
+    const escritura = FieldValue
+      ? susDocRef().set({ items: { [id]: FieldValue.delete() } }, { merge: true })
+      : susDocRef().set({ items: Object.fromEntries(state.suscripciones.map(s => [s.id, datosSuscripcion(s)])) });
+    escritura.catch(err => console.error(err));
+  }
+  renderAll();
+}
+function toggleSuscripcion(id) {
+  const s = state.suscripciones.find(x => x.id === id);
+  if (!s) return;
+  s.activa = s.activa === false;
+  saveSuscripcion(s);
+  renderAll();
+}
+
+function openSusModal(id) {
+  const s = id ? state.suscripciones.find(x => x.id === id) : null;
+  if (id && !s) return;
+  editingSusId = id;
+  byId('sus-modal-title').textContent = s ? 'Editar suscripción' : 'Nueva suscripción';
+  ['s-nombre','s-monto','s-tarjetaid','s-dia'].forEach(c => marcarError(c, ''));
+  byId('s-nombre').value = s ? s.nombre : '';
+  byId('s-monto').value = s ? s.monto : '';
+  byId('s-formapago').value = s ? (s.formaPago || 'cargo') : 'cargo';
+  llenarTarjetas('s-categoria', 's-tarjetaid', s ? s.tarjetaId : null);
+  byId('s-frecuencia').value = s ? (s.frecuencia || 'mensual') : 'mensual';
+  byId('s-mescargo').innerHTML = MESES_LARGOS.map((n,i) => `<option value="${i+1}">${n.charAt(0).toUpperCase() + n.slice(1)}</option>`).join('');
+  byId('s-mescargo').value = String((s && s.mesCargo) || (new Date().getMonth() + 1));
+  byId('s-dia').value = s ? s.diaCargo : '';
+  byId('s-tipo').value = (s && TIPOS.includes(s.tipo)) ? s.tipo : '';
+  byId('s-activa').checked = s ? s.activa !== false : true;
+  updateSusVisibility();
+  byId('sus-modal-overlay').classList.add('open');
+}
+function closeSusModal() { byId('sus-modal-overlay').classList.remove('open'); }
+function updateSusVisibility() {
+  const usaTarjeta = byId('s-formapago').value === 'cargo';
+  byId('s-tarjeta-fields').style.display = usaTarjeta ? '' : 'none';
+  if (!usaTarjeta) llenarTarjetas('s-categoria', 's-tarjetaid', null); // efectivo: sin banco
+  byId('s-mes-field').style.display = byId('s-frecuencia').value === 'mensual' ? 'none' : '';
+}
+function confirmSuscripcion() {
+  const nombre = byId('s-nombre').value.trim();
+  const monto = parseFloat(byId('s-monto').value) || 0;
+  const formaPago = byId('s-formapago').value;
+  const tarjetaId = formaPago === 'cargo' ? (byId('s-tarjetaid').value || null) : null;
+  const dia = Number(byId('s-dia').value);
+  const errores = {
+    's-nombre': nombre ? '' : 'Escribe un nombre.',
+    's-monto': monto > 0 ? '' : 'Escribe un monto mayor a cero.',
+    's-tarjetaid': (formaPago === 'cargo' && !state.deudas.some(d => d.id === tarjetaId)) ? (state.deudas.length ? 'Elige la categoría y la tarjeta.' : 'Primero agrega una tarjeta en la pestaña "Tarjetas".') : '',
+    's-dia': (Number.isInteger(dia) && dia >= 1 && dia <= 31) ? '' : 'Escribe un día entre 1 y 31.'
+  };
+  Object.keys(errores).forEach(c => marcarError(c, errores[c]));
+  if (Object.values(errores).some(Boolean)) return;
+  const frecuencia = byId('s-frecuencia').value;
+  const data = {
+    nombre, monto, formaPago, tarjetaId, diaCargo: dia, frecuencia,
+    mesCargo: frecuencia === 'mensual' ? null : Number(byId('s-mescargo').value),
+    tipo: byId('s-tipo').value,
+    activa: byId('s-activa').checked
+  };
+  let s = editingSusId ? state.suscripciones.find(x => x.id === editingSusId) : null;
+  if (s) Object.assign(s, data);
+  else { s = { id: uid(), ...data }; state.suscripciones.push(s); }
+  saveSuscripcion(s);
+  closeSusModal();
+  renderAll();
+}
+
+function registrarSuscripcion(id) {
+  const s = state.suscripciones.find(x => x.id === id);
+  if (!s || s.activa === false) return;
+  const mesVista = mesVisible();
+  const q = docDeAltas(mesVista); // documento real donde se guarda el cargo
+  if (!q) { alert('Primero empieza el mes.'); return; }
+  const usaTarjeta = s.formaPago !== 'efectivo';
+  if (usaTarjeta && !state.deudas.some(d => d.id === s.tarjetaId)) { alert('La tarjeta de esta suscripción ya no existe. Edítala y elige otra.'); return; }
+  const cargo = cargoARegistrar(s, mesVista);
+  if (!cargo) { alert('Esta suscripción no toca en este mes.'); return; }
+  const mes = mesKey(cargo.fecha);
+  if (registroSuscripcion(s.id, mes)) { alert(`Ya está registrada en ${MESES_LARGOS[cargo.fecha.getMonth()]}.`); return; }
+
+  const futuro = cargo.fecha > hoySinHora();
+  let mensaje = `¿Registrar "${s.nombre}" por ${money(s.monto)} en ${mesVista.label}?\n\nCargo del ${formatFechaCorta(cargo.fecha)} ${cargo.fecha.getFullYear()}.`;
+  if (mesVista.gastos.some(g => !g.suscripcionId && (g.concepto||'').trim().toLowerCase() === s.nombre.trim().toLowerCase())) {
+    mensaje += `\nOjo: en este mes ya hay un concepto llamado "${s.nombre}". Si es el mismo pago, cancela.`;
+  }
+  if (futuro) mensaje += '\nComo todavía no llega la fecha, queda pendiente: márcalo cuando aparezca el cargo.';
+  if (!confirm(mensaje)) return;
+
+  if (!q.gastos) q.gastos = [];
+  q.gastos.push({
+    id: `sus_${s.id}_${mes}`, ...camposTipo(TIPOS.includes(s.tipo) ? s.tipo : ''), concepto: s.nombre,
+    presupuestado: Number(s.monto) || 0, gastado: futuro ? 0 : Number(s.monto) || 0,
+    acumulador: false, miniConceptos: [],
+    formaPago: usaTarjeta ? 'cargo' : 'efectivo', tarjetaId: usaTarjeta ? s.tarjetaId : null,
+    montoCapital: null, metaAhorroId: null, pagado: !futuro,
+    suscripcionId: s.id, suscripcionMes: mes
+  });
+  saveQuincena(q);
+  renderAll();
+}
+
+/* Una fila de suscripción: estado, menú "⋯" y, si se puede, el botón para registrar el cargo */
+function filaSuscripcion({ s, proximo }, mes) {
+  const activa = s.activa !== false;
+  const tarjeta = state.deudas.find(d => d.id === s.tarjetaId);
+  const pagaCon = s.formaPago === 'efectivo' ? 'Efectivo / cuenta' : (tarjeta ? esc(tarjeta.nombre) : 'Tarjeta eliminada');
+  const frecuencia = (FRECUENCIAS[s.frecuencia] || FRECUENCIAS.mensual).label;
+  let estado = activa ? '' : '<span class="status status--off">Pausada</span>';
+  let boton = '';
+  if (activa && mes) {
+    const cargo = cargoARegistrar(s, mes);
+    if (!cargo) estado = '<span class="status">No toca este mes</span>';
+    else if (cargo.registrado) estado = `<span class="status status--ok">Registrada en ${MESES_LARGOS[cargo.fecha.getMonth()]}</span>`;
+    else {
+      estado = '<span class="status status--warn">Por registrar</span>';
+      boton = `<button type="button" class="btn btn-money btn-sm" onclick="registrarSuscripcion('${s.id}')">Registrar cargo del ${formatFechaCorta(cargo.fecha)}</button>`;
+    }
+  }
+  const siguiente = activa ? `<span>Próximo: ${proximo ? formatFechaCorta(proximo) + ' ' + proximo.getFullYear() : '—'}</span>` : '';
+  return `<div class="list-item">
+    <div class="list-row">
+      <button type="button" class="row-main" onclick="openSusModal('${s.id}')">
+        <span class="row-title">${esc(s.nombre)}</span>
+        <span class="row-meta">${frecuencia} · día ${Number(s.diaCargo) || '?'} · ${pagaCon}</span>
+        <span class="row-meta">${estado} ${siguiente}</span>
+      </button>
+      <span class="row-amount"><span class="amt">${money(s.monto)}</span></span>
+      <button type="button" class="btn-more" aria-label="Opciones de ${esc(s.nombre)}" onclick="menuSus('${s.id}')">${UI.icono('mas')}</button>
+    </div>
+    ${boton ? `<div class="row-foot">${boton}</div>` : ''}
+  </div>`;
+}
+
+function renderSuscripcionesScreen() {
+  const el = byId('fz-sus-content');
+  const mesVista = mesVisible();
+  const mes = mesVista.docs.length ? mesVista : null; // sin documentos no se puede registrar nada
+  if (!state.suscripciones.length) {
+    el.innerHTML = `<div class="empty-state">${UI.icono('calendario')}<p class="empty-title">Sin pagos recurrentes</p><p>Toca + Suscripción para agregar Netflix, iCloud, el gimnasio...</p></div>`;
+    return;
+  }
+  const activas = state.suscripciones.filter(s => s.activa !== false);
+  const alMes = activas.reduce((t,s) => t + (Number(s.monto)||0) / mesesEntreCargos(s), 0);
+  let html = `<section class="hero">
+    <div class="hero-top"><span class="hero-label">Al mes (aprox.)</span>${UI.botonOjo()}</div>
+    <div class="hero-amount"><span class="amt">${money(alMes)}</span></div>
+    <div class="hero-sub">${mes ? `Se registran en: ${esc(mes.label)}. Nada se registra solo.` : `Primero empieza ${esc(mesVista.label)} en la pestaña Gastos para poder registrarlas.`}</div>
+    <div class="pills">
+      <div class="pill pill--teal"><span class="pill-label">Activas</span><span class="pill-value">${activas.length}</span></div>
+      <div class="pill pill--amber"><span class="pill-label">Por registrar</span><span class="pill-value">${mes ? suscripcionesPorRegistrar(mes) : 0}</span></div>
+    </div>
+  </section>`;
+
+  const lista = state.suscripciones.map(s => ({ s, proximo: s.activa === false ? null : proximoCargo(s) }))
+    .sort((a,b) => (a.proximo ? a.proximo.getTime() : Infinity) - (b.proximo ? b.proximo.getTime() : Infinity) || String(a.s.nombre).localeCompare(String(b.s.nombre)));
+
+  [['Activas', 'var(--teal)', lista.filter(x => x.s.activa !== false)], ['Pausadas', 'var(--text2)', lista.filter(x => x.s.activa === false)]]
+    .forEach(([nombre, color, items]) => {
+      if (!items.length) return;
+      html += `<section class="group">
+        <div class="group-hdr"><span class="group-name"><span class="group-dot" style="background:${color}"></span>${nombre}</span></div>
+        <div class="list-card">${items.map(x => filaSuscripcion(x, mes)).join('')}</div>
+      </section>`;
+    });
+  el.innerHTML = html;
+}
+
+function menuSus(id) {
+  const s = state.suscripciones.find(x => x.id === id);
+  if (!s) return;
+  const activa = s.activa !== false;
+  UI.hoja({ titulo: s.nombre, acciones: [
+    { texto: 'Editar', tipo: 'editar', icono: 'editar', alElegir: () => openSusModal(id) },
+    { texto: activa ? 'Pausar' : 'Activar', icono: activa ? 'pausar' : 'activar', alElegir: () => toggleSuscripcion(id) },
+    { texto: 'Eliminar', tipo: 'peligro', icono: 'eliminar', alElegir: () => deleteSuscripcion(id) }
+  ] });
 }
 
 /* ---------- RENDER ALL ---------- */
@@ -1798,6 +2921,7 @@ function renderAll() {
   renderNav();
   renderQuincenaScreen();
   renderTarjetasScreen();
+  renderSuscripcionesScreen();
   renderPlanScreen();
   updateFzSyncChip(fzCode ? (firebaseReady ? true : null) : null);
 }
@@ -1808,6 +2932,55 @@ if (fzCode && firebaseConfigured()) {
   const check = setInterval(() => { if (firebaseReady) { clearInterval(check); attachFzListeners(); } }, 300);
 }
 renderAll();
+</script>
+<script src="atajos.js"></script>
+<script>
+/* Atajo de iOS: finanzas.html#accion=nuevo-gasto&... Solo precarga el formulario; no guarda. */
+function abrirGastoDeAtajo(d) {
+  UI.cerrarHoja(); // un menú abierto no debe tapar el formulario
+  // El mes de hoy (no el que se estuvo viendo); el concepto cae en el documento de altas de ese mes.
+  state.vistaMes = 'actual';
+  switchFzScreen('fz-quincena');
+  const mes = mesVisible();
+  const q = docDeAltas(mes);
+  if (!q) {
+    alert(fzCode ? 'Primero empieza el mes y vuelve a ejecutar el atajo.'
+      : 'Este navegador no está sincronizado. Toca "Sin sincronizar", escribe tu código y vuelve a ejecutar el atajo.');
+    return;
+  }
+  openGastoModal(null);
+  const forma = d.forma || (d.tarjeta ? 'cargo' : 'efectivo');
+  byId('g-formapago').value = forma;
+  byId('g-concepto').value = d.concepto.slice(0, 40);
+  byId('g-monto').value = d.monto;
+  byId('g-pagado').checked = d.pagado;
+  updateGastoTarjetaVisibility();
+
+  const avisos = [`Datos del atajo: revísalos y toca Guardar. Se guardará en ${mes.label}${mes.docs.length > 1 ? ' (' + rangoCorto(q) + ')' : ''}.`];
+  if (forma !== 'efectivo' && d.tarjeta) {
+    const t = state.deudas.find(x => Atajos.clave(x.nombre) === Atajos.clave(d.tarjeta));
+    llenarTarjetas('g-categoria', 'g-tarjetaid', t ? t.id : null);
+    if (!t) { byId('g-tarjetaid').value = ''; avisos.push(`No encontré la tarjeta "${d.tarjeta}": elígela.`); }
+    updateGastoTarjetaVisibility();
+  }
+  if (d.monto === '') avisos.push('Falta el monto: escríbelo.');
+  if (!fzCode) avisos.push('Ojo: este navegador no está sincronizado; lo que guardes aquí no llegará a tus otros dispositivos.');
+  if (d.texto) avisos.push('Aviso recibido: ' + d.texto.slice(0, 200));
+  // El "+ Gasto" del inicio llega sin datos: se abre el formulario limpio, sin aviso de atajo.
+  if (d.monto !== '' || d.concepto || d.tarjeta || d.texto || !fzCode) Atajos.nota('gasto-modal-overlay', 'fz-help', avisos);
+}
+if (window.Atajos) Atajos.iniciar({
+  accion: 'nuevo-gasto',
+  listo: () => !fzCode || ['quincenas', 'deudas', 'metas'].every(k => fzCargado[k] === fzCode),
+  abrir: abrirGastoDeAtajo
+});
+</script>
+<script>
+/* Abre sin conexión. Si el registro falla, la app sigue igual. */
+if ('serviceWorker' in navigator) {
+  try { navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker:', err)); }
+  catch (err) { console.warn('Service worker:', err); }
+}
 </script>
 </body>
 </html>

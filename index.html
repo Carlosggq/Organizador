@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Proyectos">
 <meta name="theme-color" content="#0f0f14">
@@ -11,45 +12,53 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
+<script src="ui.js"></script>
 </head>
 <body>
-<div class="launcher">
+<main class="launcher">
   <h1>Proyectos</h1>
-  <p class="sub">¿Qué quieres abrir?</p>
+  <p class="sub">¿Qué quieres hacer?</p>
 
-  <a class="menu-btn" href="organizacion.html">
-    <div class="menu-icon" style="background:var(--teal2);color:var(--teal-light)">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-    </div>
-    <div class="menu-body">
-      <div class="menu-title">Organización</div>
-      <div class="menu-sub">Tareas, semana y estadísticas</div>
-    </div>
-  </a>
+  <section class="module" aria-labelledby="t-negocios">
+    <a class="module-open" href="negocios.html">
+      <span class="menu-icon" style="background:var(--tint-blue);color:var(--blue-light)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1-5h16l1 5M4 9v10a1 1 0 001 1h4v-6h6v6h4a1 1 0 001-1V9M3 9h18"/></svg>
+      </span>
+      <span class="menu-body">
+        <span class="menu-title" id="t-negocios">Negocios</span>
+        <span class="menu-sub">Compras, ventas, costos y recetas</span>
+      </span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+    </a>
+    <a class="btn btn-add btn-block" href="negocios.html#accion=nuevo-registro">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Nuevo registro
+    </a>
+  </section>
 
-  <a class="menu-btn" href="negocios.html">
-    <div class="menu-icon" style="background:var(--blue);color:var(--blue-light)">
-      <svg viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M4 9v10a1 1 0 001 1h4v-6h6v6h4a1 1 0 001-1V9M3 9h18"/></svg>
-    </div>
-    <div class="menu-body">
-      <div class="menu-title">Negocios</div>
-      <div class="menu-sub">Compras, ventas y ganancias</div>
-    </div>
-  </a>
-
-  <a class="menu-btn" href="finanzas.html">
-    <div class="menu-icon" style="background:var(--purple);color:var(--purple-light)">
-      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
-    </div>
-    <div class="menu-body">
-      <div class="menu-title">Finanzas Personales</div>
-      <div class="menu-sub">Quincena, tarjetas y plan de salida</div>
-    </div>
-  </a>
-
-  <div style="text-align:center; margin-top:auto; padding-top:24px;">
-    <p style="font-size:11px;color:var(--text3)">Proyectos App</p>
-  </div>
-</div>
+  <section class="module" aria-labelledby="t-finanzas">
+    <a class="module-open" href="finanzas.html">
+      <span class="menu-icon" style="background:var(--purple);color:var(--purple-light)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+      </span>
+      <span class="menu-body">
+        <span class="menu-title" id="t-finanzas">Finanzas Personales</span>
+        <span class="menu-sub">Gastos del mes, tarjetas, suscripciones y metas</span>
+      </span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+    </a>
+    <a class="btn btn-add btn-block" href="finanzas.html#accion=nuevo-gasto">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Nuevo gasto
+    </a>
+  </section>
+</main>
+<script>
+/* Abre sin conexión. Si el registro falla, la app sigue igual. */
+if ('serviceWorker' in navigator) {
+  try { navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker:', err)); }
+  catch (err) { console.warn('Service worker:', err); }
+}
+</script>
 </body>
 </html>
