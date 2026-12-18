@@ -2988,7 +2988,14 @@ function abrirAportacionDeAtajo(d) {
   UI.cerrarHoja();
   switchFzScreen('fz-plan');
   const manuales = state.metas.filter(m => m.tipo !== 'debt'); // las metas de deuda no llevan aportaciones manuales
-  const m = d.meta ? manuales.find(x => Atajos.clave(x.nombre) === Atajos.clave(d.meta)) : null;
+  // Sin nombre (el widget "Meta" del iPhone): con una sola meta se abre directo; con varias se queda en la
+  // pestaña de metas para que la toques. Solo un nombre que no existe merece alerta.
+  const m = d.meta ? manuales.find(x => Atajos.clave(x.nombre) === Atajos.clave(d.meta))
+    : (manuales.length === 1 ? manuales[0] : null);
+  if (!m && !d.meta && d.monto === '' && !d.concepto && !d.texto) {
+    if (!fzCode) alert('Este navegador no está sincronizado. Toca "Sin sincronizar" y escribe tu código.');
+    return;
+  }
   if (!m) {
     alert((d.meta ? `No encontré la meta "${d.meta}". ` : 'El atajo no dijo qué meta. ')
       + (manuales.length ? 'Usa el nombre tal como aparece en Metas: ' + manuales.map(x => x.nombre).join(', ') + '.'
