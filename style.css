@@ -311,6 +311,64 @@ button.status::after { content: ''; position: absolute; top: -7px; bottom: -7px;
 button.status:active { filter: brightness(1.3); transform: scale(var(--press-scale)); transition-duration: var(--t-press); transition-timing-function: ease-out; }
 .tag { display: inline-block; padding: 1px 8px; border-radius: var(--r-pill); border: 1px solid var(--border2); color: var(--blue-light); font-size: var(--fs-caption2); line-height: 1.5; letter-spacing: var(--ls-caption2); font-weight: var(--fw-medium); }
 
+/* Categoría de un movimiento como etiqueta (puntito de color + nombre) y su fecha en la fila */
+.tag--tipo { display: inline-flex; align-items: center; gap: 5px; color: var(--tag, var(--text2)); }
+.tag--tipo::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.tag--Fijos { --tag: var(--teal-light); }
+.tag--Variables { --tag: var(--blue-light); }
+.tag--Ocio { --tag: var(--amber-light); }
+.tag--Ahorro { --tag: var(--purple-light); }
+.row-fecha { color: var(--text); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+
+/* Tarjeta digital (pestaña Tarjetas). Los degradados son oscuros a propósito: el texto blanco se lee en toda la tarjeta. */
+.tc-item { margin-bottom: 18px; }
+.tc { --tc-a: #c0392b; --tc-b: #3f0d09; position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 176px; padding: 14px 16px 16px; border-radius: 20px; color: #fff; background: linear-gradient(135deg, var(--tc-a) 0%, var(--tc-b) 100%); box-shadow: 0 10px 24px rgba(0,0,0,0.38), 0 2px 4px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.22); }
+.tc::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; background: radial-gradient(120% 80% at 100% -10%, rgba(255,255,255,0.26), transparent 55%), radial-gradient(90% 70% at -10% 120%, rgba(0,0,0,0.35), transparent 60%); }
+.tc > * { position: relative; }
+.tc--red { --tc-a: #c0392b; --tc-b: #3f0d09; }
+.tc--blue { --tc-a: #1f6fd1; --tc-b: #0a2a66; }
+.tc--orange { --tc-a: #c2540a; --tc-b: #5e2602; }
+.tc--teal { --tc-a: #0b7f61; --tc-b: #04372b; }
+.tc--purple { --tc-a: #6a3fc9; --tc-b: #231048; }
+.tc-top { display: flex; align-items: center; gap: 8px; }
+.tc-order { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 7px; background: rgba(255,255,255,0.20); font-size: var(--fs-caption1); font-weight: var(--fw-semibold); }
+.tc-name { flex: 1; min-width: 0; font-size: var(--fs-headline); line-height: var(--lh-headline); letter-spacing: var(--ls-headline); font-weight: var(--fw-semibold); overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+.tc-more, .tc-more:active { color: #fff; }
+.tc-more { margin: -6px -10px -6px 0; }
+.tc-more:active { background: rgba(255,255,255,0.18); }
+.tc-mid { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
+.tc-mid .ico { width: 22px; height: 22px; opacity: 0.9; }
+.tc-kind { margin-left: auto; font-size: var(--fs-caption1); letter-spacing: var(--ls-caps); font-weight: var(--fw-medium); text-transform: uppercase; opacity: 0.85; }
+.tc-chip { position: relative; width: 40px; height: 30px; flex-shrink: 0; border-radius: 7px; background: linear-gradient(135deg, #f6dc8a, #c9a23f 55%, #f0d27a); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25); }
+.tc-chip::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 7px; background: linear-gradient(rgba(0,0,0,0.28), rgba(0,0,0,0.28)) 0 50% / 100% 1px no-repeat, linear-gradient(rgba(0,0,0,0.28), rgba(0,0,0,0.28)) 33% 0 / 1px 100% no-repeat, linear-gradient(rgba(0,0,0,0.28), rgba(0,0,0,0.28)) 66% 0 / 1px 100% no-repeat; }
+.tc-saldo-label { font-size: var(--fs-caption1); line-height: var(--lh-caption1); letter-spacing: var(--ls-caps); text-transform: uppercase; opacity: 0.8; }
+.tc-saldo { margin-bottom: 8px; font-size: var(--fs-title1); line-height: var(--lh-title1); letter-spacing: var(--ls-title1); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+.tc-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.28); overflow: hidden; }
+.tc-bar > span { display: block; height: 100%; border-radius: 3px; background: #fff; }
+.tc-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 12px; }
+.tc-dato > span { display: block; font-size: var(--fs-caption2); line-height: 1.4; letter-spacing: var(--ls-caps); text-transform: uppercase; opacity: 0.78; }
+.tc-dato b { display: block; font-size: var(--fs-subhead); line-height: var(--lh-subhead); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tc-acciones { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.tc-acciones > * { margin: 0; }
+html.ui-hide-amounts .tc .amt { text-shadow: none; } /* el texto es transparente, pero su sombra dejaría ver la cifra */
+html.ui-hide-amounts .tc .amt::after { color: rgba(255,255,255,0.85); -webkit-text-fill-color: rgba(255,255,255,0.85); }
+
+/* Íconos de las suscripciones: la fila lleva un cuadrito con el ícono y el selector del formulario */
+.sus-ico { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 0.5px solid var(--sus-line, var(--border2)); background: var(--sus-bg, var(--bg4)); color: var(--sus-fg, var(--text2)); }
+.sus-ico .ico { width: 22px; height: 22px; }
+.sus-ico.is-off { opacity: 0.5; }
+.sus-ico--rojo, .sus-opt--rojo { --sus-bg: var(--tint-red); --sus-fg: var(--red-light); --sus-line: var(--line-red); }
+.sus-ico--azul, .sus-opt--azul { --sus-bg: var(--tint-blue); --sus-fg: var(--blue-light); --sus-line: var(--line-blue); }
+.sus-ico--verde, .sus-opt--verde { --sus-bg: var(--tint-teal); --sus-fg: var(--teal-light); --sus-line: var(--line-teal); }
+.sus-ico--ambar, .sus-opt--ambar { --sus-bg: var(--tint-amber); --sus-fg: var(--amber-light); --sus-line: var(--line-amber); }
+.sus-ico--coral, .sus-opt--coral { --sus-bg: var(--tint-coral); --sus-fg: var(--coral-light); --sus-line: rgba(245,196,179,0.36); }
+.sus-ico--morado, .sus-opt--morado { --sus-bg: rgba(83,74,183,0.32); --sus-fg: var(--purple-light); --sus-line: rgba(206,203,246,0.34); }
+.sus-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; }
+.sus-opt { min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--border2); background: var(--bg3); color: var(--sus-fg, var(--text2)); font-size: var(--fs-footnote); font-weight: var(--fw-semibold); cursor: pointer; transition: transform var(--t-release) var(--spring), background-color 0.12s ease; }
+.sus-opt .ico { width: 22px; height: 22px; }
+.sus-opt:active { transform: scale(var(--press-scale)); transition-duration: var(--t-press); transition-timing-function: ease-out; }
+.sus-opt[aria-pressed="true"] { border-color: var(--sus-fg, var(--teal-light)); background: var(--sus-bg, var(--tint-teal)); box-shadow: 0 0 0 1px var(--sus-fg, var(--teal-light)); }
+
 /* Tarjeta genérica */
 .card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px 16px; margin-bottom: 12px; box-shadow: var(--elev-1); }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
@@ -400,10 +458,11 @@ button.status:active { filter: brightness(1.3); transform: scale(var(--press-sca
 input::-webkit-date-and-time-value { text-align: left; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--teal); }
 
-/* Campo con etiqueta visible. Se oculta solo si el control de dentro tiene style="display:none" */
+/* Campo con etiqueta visible. Si la página oculta el control de dentro con style.display = 'none', ui.js oculta
+   también el .field (antes lo hacía una regla :has([style*="display: none"]): Safari de iOS no la recalculaba
+   cuando el estilo cambiaba por JavaScript y el campo no aparecía hasta una captura o un deslizamiento). */
 .field { margin-bottom: 12px; }
 .modal .field > input, .modal .field > select, .modal .field > textarea { margin-bottom: 0; }
-.field:has(> :is(input, select, textarea)[style*="display: none"]), .field:has(> :is(input, select, textarea)[style*="display:none"]) { display: none; }
 .field-label, .modal .fz-label { display: block; margin: 0 2px 6px; font-size: var(--fs-footnote); line-height: var(--lh-footnote); letter-spacing: var(--ls-footnote); font-weight: var(--fw-medium); color: var(--text2); }
 .field-help { font-size: var(--fs-caption1); line-height: var(--lh-caption1); letter-spacing: var(--ls-caption1); color: var(--text2); margin: 6px 2px 0; }
 .field-row { display: flex; gap: 10px; }

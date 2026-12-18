@@ -367,6 +367,10 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
     <p class="fz-help" id="g-monto-note" style="display:none"></p>
     <p class="fz-help" id="g-acumulador-note" style="display:none">El monto se calcula solo, sumando los mini-gastos que agregues desde la lista (botón "Mini-gasto").</p>
     <div class="field">
+      <label class="field-label" for="g-fecha">Fecha del movimiento</label>
+      <input type="date" id="g-fecha">
+    </div>
+    <div class="field">
       <label class="field-label" for="g-formapago">¿Cómo se paga?</label>
       <select id="g-formapago" onchange="updateGastoTarjetaVisibility()">
         <option value="efectivo">Efectivo / cuenta</option>
@@ -394,7 +398,7 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
       </div>
     </div>
     <div class="field">
-      <label class="field-label" for="g-tipo">Categoría (opcional)</label>
+      <label class="field-label" for="g-tipo">Etiqueta (opcional)</label>
       <select id="g-tipo">
         <option value="">Sin categoría</option>
         <option value="Fijos">G. Fijos</option>
@@ -582,6 +586,11 @@ function closeProjectDrawer(){document.getElementById('proj-drawer').classList.r
       <p class="fz-error" id="err-s-nombre"></p>
     </div>
     <div class="field">
+      <span class="field-label" id="s-icono-label">Ícono</span>
+      <div class="sus-picker" id="s-icono-picker" role="group" aria-labelledby="s-icono-label"></div>
+      <p class="field-help">"Auto" lo elige por el nombre (Netflix, Spotify, gimnasio...).</p>
+    </div>
+    <div class="field">
       <label class="field-label" for="s-monto">Monto ($) *</label>
       <input type="number" id="s-monto" placeholder="0.00" inputmode="decimal" step="0.01" min="0" oninput="marcarError('s-monto','')">
       <p class="fz-error" id="err-s-monto"></p>
@@ -704,6 +713,16 @@ function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ 
 function byId(id) { return document.getElementById(id); }
 function fechaISO(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function hoySinHora() { const h = new Date(); h.setHours(0,0,0,0); return h; }
+
+/* Fecha (AAAA-MM-DD) de un movimiento nuevo: la preferida si cae dentro del mes (objeto de mesDeClave); si no, hoy;
+   y si hoy tampoco está en ese mes, su primer o último día. Así un movimiento nunca queda fuera del mes donde se ve. */
+function fechaEnMes(mes, preferida) {
+  const dentro = f => !!f && f >= mes.fechaInicio && f <= mes.fechaFin;
+  if (dentro(preferida)) return preferida;
+  const hoy = fechaISO(new Date());
+  if (dentro(hoy)) return hoy;
+  return hoy < mes.fechaInicio ? mes.fechaInicio : mes.fechaFin;
+}
 
 const TIPOS = ['Fijos','Variables','Ocio','Ahorro'];
 const TIPO_LABEL = { '': 'Sin categoría', Fijos: 'G. Fijos', Variables: 'G. Variables', Ocio: 'Ocio', Ahorro: 'Ahorro' };
@@ -1185,17 +1204,16 @@ function renderQuincenaScreen() {
     html += `<div class="empty-state">${UI.icono('calendario')}<p class="empty-title">Sin gastos todavía</p><p>Toca + Gasto para registrar el primero.</p></div>`;
   }
 
-  grupos.forEach(tipo => {
-    const items = gastos.filter(g => tipoDe(g) === tipo);
-    if (!items.length) return;
-    html += `<section class="group">
-      <div class="group-hdr">
-        <span class="group-name"><span class="group-dot" style="background:${tipo ? `var(${TIPO_COLOR_VAR[tipo]})` : 'var(--text2)'}"></span>${TIPO_LABEL[tipo]}</span>
-        <span class="group-total"><span class="amt">${money(porTipo[tipo].gastado)}</span>${porTipo[tipo].pendiente > 0 ? ` · <span class="amt">${money(porTipo[tipo].pendiente)}</span> pendiente` : ''}</span>
-      </div>
-      <div class="list-card">${items.map(g => filaGasto(g, etiquetaDoc(g))).join('')}</div>
-    </section>`;
-  });
+  /* Una sola lista, del movimiento más reciente al más antiguo. La categoría ya no separa la lista: va en cada fila
+     como etiqueta. Un concepto sin fecha (de antes de este cambio, o previsto que aún no se paga) se ordena con el
+     día en que empieza su documento; a igualdad, el que se agregó después va arriba. */
+  if (gastos.length) {
+    const ordenados = gastos
+      .map((g, n) => ({ g, n, clave: g.fecha || (duenoDe.get(g) || {}).fechaInicio || '' }))
+      .sort((a, b) => b.clave.localeCompare(a.clave) || b.n - a.n);
+    html += `<h2 class="section-title">Movimientos</h2>
+      <div class="list-card">${ordenados.map(x => filaGasto(x.g, etiquetaDoc(x.g))).join('')}</div>`;
+  }
 
   html += `<h2 class="section-title">Resumen</h2>`;
 
@@ -1227,6 +1245,9 @@ function filaGasto(g, etiquetaDoc) {
   const miniCount = (g.miniConceptos||[]).length;
   const pendiente = esPendiente(g);
   const meta = [];
+  if (g.fecha) meta.push(`<span class="row-fecha">${fechaCorta(g.fecha)}</span>`);
+  const tipo = tipoDe(g);
+  if (tipo) meta.push(`<span class="tag tag--tipo tag--${tipo}">${TIPO_LABEL[tipo]}</span>`);
   if (g.pagado) meta.push('<span class="status status--ok">Pagado</span>');
   else if (pendiente) meta.push('<span class="status status--warn">Pendiente</span>');
   if (g.acumulador) meta.push(`<span>${miniCount} mini-gasto${miniCount===1?'':'s'}</span>`);
@@ -1552,6 +1573,11 @@ function openGastoModal(id) {
   byId('g-acumulador').checked = !!(g && g.acumulador);
   byId('g-capital').value = (g && g.montoCapital != null) ? g.montoCapital : '';
   byId('g-pagado').checked = !!(g && g.pagado);
+  /* La fecha se limita al mes que se está viendo; un concepto de antes (sin fecha) se muestra vacío */
+  const mesFecha = mesVisible();
+  byId('g-fecha').min = mesFecha.fechaInicio;
+  byId('g-fecha').max = mesFecha.fechaFin;
+  byId('g-fecha').value = g ? (g.fecha || '') : fechaEnMes(mesFecha);
 
   const vinculada = g && !usaTarjeta && g.tarjetaId ? state.deudas.find(x => x.id === g.tarjetaId) : null;
   mostrarNota('g-vinculo-note', vinculada && (vinculada.tipo || 'tarjeta') !== 'tarjeta'
@@ -1593,6 +1619,14 @@ function confirmGasto() {
   const pagado = document.getElementById('g-pagado').checked;
   const monto = parseFloat(byId('g-monto').value) || 0;
 
+  /* Fecha: la que escribió; vacía = la de hoy en un concepto nuevo, y sin tocar en uno de antes que no la tenía */
+  const mesFecha = mesVisible();
+  const fechaEscrita = byId('g-fecha').value;
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(fechaEscrita) ? fechaEscrita : (existing ? (existing.fecha || null) : fechaEnMes(mesFecha));
+  if (fecha && fecha !== (existing && existing.fecha) && (fecha < mesFecha.fechaInicio || fecha > mesFecha.fechaFin)) {
+    alert(`La fecha tiene que estar dentro de ${mesFecha.label}.`); return;
+  }
+
   let gastado, presupuestado;
   if (acumulador) {
     gastado = miniConceptos.reduce((s,m) => s + (Number(m.monto)||0), 0);
@@ -1632,6 +1666,7 @@ function confirmGasto() {
     metaAhorroId: (formaPago === 'efectivo' && document.getElementById('g-metaahorro').value) ? document.getElementById('g-metaahorro').value : null,
     pagado
   };
+  if (fecha) data.fecha = fecha; // Firestore no acepta undefined: sin fecha, la llave no existe
   if (!q.gastos) q.gastos = [];
   if (existing) {
     Object.assign(existing, data);
@@ -1648,6 +1683,7 @@ function toggleGastoPagado(gid) {
   if (!r) return; // p. ej. se borró en otro dispositivo con el menú abierto
   const { q, g } = r;
   g.pagado = !g.pagado;
+  if (g.pagado && !g.fecha) g.fecha = fechaEnMes(mesVisible()); // al pagarlo ya es un movimiento con fecha (hoy)
   if (!g.acumulador) {
     // Al marcarlo, lo previsto pasa a gastado; al desmarcarlo vuelve a pendiente (sin perder el monto).
     const gastado = Number(g.gastado) || 0, previsto = Number(g.presupuestado) || 0;
@@ -1937,43 +1973,62 @@ const CATEGORIA_DEUDA = [
   { key: 'hipotecario', label: 'Hipotecario', metal: 'teal' }
 ];
 
+/* Cómo se llama cada tipo en la tarjeta, y el ícono que lleva en lugar del chip (solo la tarjeta de crédito lleva chip) */
+const DEUDA_TIPO_NOMBRE = { tarjeta: 'Tarjeta de crédito', deuda: 'Deuda', automotriz: 'Crédito automotriz', hipotecario: 'Crédito hipotecario' };
+const DEUDA_TIPO_ICONO = { deuda: 'persona', automotriz: 'auto', hipotecario: 'casa' };
+
+/* Cada tarjeta o deuda se dibuja como una tarjeta digital (el color es el que se eligió al darla de alta);
+   lo que se puede tocar (acumulado, gastos extra, registrar pago) queda debajo, fuera del plástico. */
 function renderDeudaCard(d, i) {
+  const tipo = d.tipo || 'tarjeta';
   const saldo = tarjetaSaldoActual(d.id);
   const limite = Number(d.limite) || 0;
   const disponible = limite > 0 ? Math.max(0, limite - saldo) : null;
   const pct = limite > 0 ? Math.min(100, saldo / limite * 100) : (saldo > 0 ? 100 : 0);
-  const barGradient = DEUDA_COLOR_GRADIENT[d.color] || DEUDA_COLOR_GRADIENT.red;
+  const color = DEUDA_COLOR_STOPS[d.color] ? d.color : 'red';
   const proxCorte = formatFechaCorta(proximaFechaDia(d.corte));
   const proxPago = formatFechaCorta(proximaFechaDia(d.diaPago));
-  const esPrestamo = d.tipo !== 'tarjeta';
+  const esPrestamo = tipo !== 'tarjeta';
   const ac = esPrestamo ? deudaAcumulado(d.id) : null;
+  const dato = (etiqueta, valor) => `<div class="tc-dato"><span>${etiqueta}</span><b>${valor}</b></div>`;
   const datos = [
-    limite > 0 ? `<div>Límite<b><span class="amt">${money(limite)}</span></b></div>` : '',
-    disponible != null ? `<div>Disponible<b style="color:var(--teal-light)"><span class="amt">${money(disponible)}</span></b></div>` : '',
-    proxCorte ? `<div>Próx. corte<b>${proxCorte}</b></div>` : '',
-    proxPago ? `<div>Próx. pago<b>${proxPago}</b></div>` : '',
-    d.tasaInteres ? `<div>Interés<b>${esc(d.tasaInteres)}%</b></div>` : ''
+    limite > 0 ? dato('Límite', `<span class="amt">${money(limite)}</span>`) : '',
+    disponible != null ? dato('Disponible', `<span class="amt">${money(disponible)}</span>`) : '',
+    proxCorte ? dato('Próx. corte', proxCorte) : '',
+    proxPago ? dato('Próx. pago', proxPago) : '',
+    d.tasaInteres ? dato('Interés', `${esc(d.tasaInteres)}%`) : ''
   ].join('');
   const prox = proximoPagoProgramado(d);
   let botonPago = '';
   if (prox) botonPago = `<button type="button" class="btn btn-money btn-block" onclick="registrarPagoProgramado('${d.id}')"><span>Registrar pago programado · ${formatFechaCorta(new Date(prox.fecha+'T00:00:00'))} · <span class="amt">${money(prox.capital+prox.interes+prox.gps+prox.iva+prox.comision)}</span></span></button>`;
   else if (saldo > 0) botonPago = `<button type="button" class="btn btn-money btn-block" onclick="registrarPagoTarjeta('${d.id}')">${UI.icono('pago')} Registrar pago</button>`;
-  return `<article class="card">
-      <div class="card-head">
-        <div class="card-title"><span class="fz-deuda-order">${i+1}</span>${esc(d.nombre)}</div>
-        <button type="button" class="btn-more" aria-label="Opciones de ${esc(d.nombre)}" onclick="menuDeuda('${d.id}')">${UI.icono('mas')}</button>
-      </div>
-      <div class="card-amount">${saldo <= 0 ? '<span class="status status--ok">Sin deuda</span>' : `<span class="amt">${money(saldo)}</span>`}</div>
-      ${limite > 0 ? `<div class="fz-deuda-bar-track"><div class="fz-deuda-bar-fill" style="width:${pct}%;background:${barGradient}"></div></div>` : ''}
-      ${datos ? `<div class="facts">${datos}</div>` : ''}
-      ${esPrestamo ? `<button type="button" class="notice" onclick="openDeudaExtraModal('${d.id}','gastosMensualidad')">
+  const acciones = [
+    esPrestamo ? `<button type="button" class="notice" onclick="openDeudaExtraModal('${d.id}','gastosMensualidad')">
         <span class="notice-text">Pagado acumulado: <b style="color:var(--text)"><span class="amt">${money(ac.total)}</span></b><br>
         Capital: <b style="color:var(--teal-light)"><span class="amt">${money(ac.capital)}</span></b> · Interés: <b style="color:var(--red-light)"><span class="amt">${money(ac.interes)}</span></b> · Extras: <b style="color:var(--amber-light)"><span class="amt">${money(ac.extras)}</span></b></span>${UI.icono('chevron')}
-      </button>` : ''}
-      ${(d.tipo === 'automotriz' || d.tipo === 'hipotecario') ? `<button type="button" class="notice" onclick="openDeudaExtraModal('${d.id}','gastosExtra')">
+      </button>` : '',
+    (tipo === 'automotriz' || tipo === 'hipotecario') ? `<button type="button" class="notice" onclick="openDeudaExtraModal('${d.id}','gastosExtra')">
         <span class="notice-text">Gastos extra (comisión, tapetes...): <b style="color:var(--text)"><span class="amt">${money(deudaGastosExtraTotal(d.id))}</span></b></span>${UI.icono('chevron')}
-      </button>` : ''}
-      ${botonPago}
+      </button>` : '',
+    botonPago
+  ].join('');
+  return `<article class="tc-item">
+      <div class="tc tc--${color}">
+        <div class="tc-top">
+          <span class="tc-order" aria-label="Orden ${i+1}">${i+1}</span>
+          <span class="tc-name">${esc(d.nombre)}</span>
+          <button type="button" class="btn-more tc-more" aria-label="Opciones de ${esc(d.nombre)}" onclick="menuDeuda('${d.id}')">${UI.icono('mas')}</button>
+        </div>
+        <div class="tc-mid">
+          ${esPrestamo ? UI.icono(DEUDA_TIPO_ICONO[tipo] || 'persona') : '<span class="tc-chip" aria-hidden="true"></span>' + UI.icono('contactless')}
+          <span class="tc-kind">${DEUDA_TIPO_NOMBRE[tipo] || 'Deuda'}</span>
+        </div>
+        <div class="tc-saldo-label">Saldo</div>
+        <div class="tc-saldo">${saldo <= 0 ? 'Sin deuda' : `<span class="amt">${money(saldo)}</span>`}</div>
+        ${limite > 0 ? `<div class="tc-bar" role="img" aria-label="Usado ${Math.round(pct)}% del límite"><span style="width:${pct}%"></span></div>` : ''}
+        ${datos ? `<div class="tc-datos">${datos}</div>` : ''}
+      </div>
+      ${acciones ? `<div class="tc-acciones">${acciones}</div>` : ''}
     </article>`;
 }
 
@@ -2308,7 +2363,8 @@ function registrarPagoProgramado(deudaId) {
   q.gastos.push({
     id: uid(), tipo: 'Fijos', concepto: `Mensualidad ${d.nombre}`,
     presupuestado: totalMensualidad, gastado: totalMensualidad,
-    formaPago: 'pago', tarjetaId: d.id, montoCapital: row.capital, metaAhorroId: null, pagado: true
+    formaPago: 'pago', tarjetaId: d.id, montoCapital: row.capital, metaAhorroId: null, pagado: true,
+    fecha: fechaEnMes(mes, row.fecha)
   });
   saveQuincena(q);
   const fechaEtq = formatFechaCorta(new Date(row.fecha+'T00:00:00'));
@@ -2793,10 +2849,54 @@ function toggleSuscripcion(id) {
   renderAll();
 }
 
+/* Íconos de las suscripciones. Son genéricos (sin logotipos de marcas). k = ícono de UI.icono, c = color del cuadrito,
+   p = palabras del nombre que lo eligen solas (sin acentos, minúsculas, al inicio de una palabra). El primero que
+   coincide gana: por eso "youtube music" va en música, antes que "youtube" en video. */
+const SUS_ICONOS = [
+  { k: 'musica', n: 'Música', c: 'morado', p: ['spotify', 'apple music', 'amazon music', 'youtube music', 'deezer', 'tidal', 'napster', 'musica', 'music'] },
+  { k: 'video', n: 'Video y series', c: 'rojo', p: ['netflix', 'disney', 'hbo', 'prime video', 'youtube', 'paramount', 'apple tv', 'vix', 'crunchyroll', 'star plus', 'claro video', 'streaming', 'pelicula', 'serie', 'tv'] },
+  { k: 'nube', n: 'Nube', c: 'azul', p: ['icloud', 'google one', 'dropbox', 'onedrive', 'drive', 'nube', 'cloud', 'almacenamiento'] },
+  { k: 'juegos', n: 'Videojuegos', c: 'morado', p: ['xbox', 'playstation', 'ps plus', 'psn', 'nintendo', 'steam', 'epic', 'game', 'juego'] },
+  { k: 'gym', n: 'Gimnasio y deporte', c: 'verde', p: ['gym', 'gimnasio', 'smart fit', 'smartfit', 'crossfit', 'yoga', 'pilates', 'natacion', 'fitness', 'deporte'] },
+  { k: 'internet', n: 'Internet', c: 'azul', p: ['internet', 'wifi', 'izzi', 'totalplay', 'telmex', 'megacable', 'infinitum', 'starlink'] },
+  { k: 'telefono', n: 'Celular', c: 'azul', p: ['telcel', 'movistar', 'att', 'unefon', 'bait', 'virgin', 'altan', 'celular', 'telefono', 'recarga'] },
+  { k: 'luz', n: 'Luz', c: 'ambar', p: ['luz', 'cfe', 'electric'] },
+  { k: 'agua', n: 'Agua', c: 'azul', p: ['agua', 'sacmex', 'galon'] },
+  { k: 'seguro', n: 'Seguro', c: 'verde', p: ['seguro', 'gnp', 'axa', 'poliza', 'qualitas', 'garantia'] },
+  { k: 'libro', n: 'Estudios y lectura', c: 'ambar', p: ['curso', 'escuela', 'colegiatura', 'universidad', 'duolingo', 'udemy', 'coursera', 'libro', 'kindle', 'audible', 'idioma', 'ingles', 'clase'] },
+  { k: 'noticias', n: 'Noticias', c: 'azul', p: ['periodico', 'noticia', 'news', 'revista', 'nytimes', 'expansion'] },
+  { k: 'comida', n: 'Comida', c: 'rojo', p: ['uber eats', 'rappi', 'didi food', 'comida', 'despensa', 'hellofresh', 'restaurante', 'cafe', 'starbucks'] },
+  { k: 'auto', n: 'Auto y transporte', c: 'ambar', p: ['uber', 'didi', 'gasolina', 'auto', 'coche', 'carro', 'tenencia', 'verificacion', 'estacionamiento', 'iave', 'transporte', 'metro'] },
+  { k: 'gas', n: 'Gas', c: 'coral', p: ['gas'] },
+  { k: 'salud', n: 'Salud', c: 'verde', p: ['medico', 'doctor', 'salud', 'dentista', 'terapia', 'psicolog', 'farmacia', 'hospital', 'nutri', 'lentes'] },
+  { k: 'mascota', n: 'Mascota', c: 'morado', p: ['mascota', 'perro', 'gato', 'veterinar', 'croqueta'] },
+  { k: 'trabajo', n: 'Trabajo y herramientas', c: 'morado', p: ['office', 'microsoft', 'adobe', 'chatgpt', 'claude', 'notion', 'canva', 'zoom', 'slack', 'github', 'hosting', 'dominio', 'workspace', 'oficina', 'trabajo'] },
+  { k: 'bolsa', n: 'Compras', c: 'ambar', p: ['amazon', 'prime', 'mercado libre', 'mercadolibre', 'shein', 'liverpool', 'coppel', 'walmart', 'costco', 'tienda'] },
+  { k: 'apps', n: 'Aplicaciones', c: 'azul', p: ['apple one', 'google play', 'play store', 'app store', 'app'] },
+  { k: 'casa', n: 'Casa', c: 'ambar', p: ['renta', 'hipoteca', 'casa', 'depa', 'departamento', 'mantenimiento', 'predial'] },
+  { k: 'repetir', n: 'Otro pago recurrente', c: '', p: [] }
+];
+SUS_ICONOS.forEach(x => { x.re = x.p.length ? new RegExp('(^|[^a-z0-9])(' + x.p.join('|') + ')') : /(?!)/; });
+function iconoDeSuscripcion(s) {
+  const elegido = SUS_ICONOS.find(x => x.k === s.icono);
+  if (elegido) return elegido;
+  const nombre = String(s.nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return SUS_ICONOS.find(x => x.re.test(nombre)) || SUS_ICONOS[SUS_ICONOS.length - 1];
+}
+let susIconoElegido = ''; // '' = automático
+function pintarSusIconos() {
+  byId('s-icono-picker').innerHTML =
+    `<button type="button" class="sus-opt" aria-pressed="${susIconoElegido === ''}" onclick="elegirSusIcono('')">Auto</button>` +
+    SUS_ICONOS.map(x => `<button type="button" class="sus-opt sus-opt--${x.c || 'gris'}" aria-label="${x.n}" title="${x.n}" aria-pressed="${susIconoElegido === x.k}" onclick="elegirSusIcono('${x.k}')">${UI.icono(x.k)}</button>`).join('');
+}
+function elegirSusIcono(k) { susIconoElegido = k; pintarSusIconos(); }
+
 function openSusModal(id) {
   const s = id ? state.suscripciones.find(x => x.id === id) : null;
   if (id && !s) return;
   editingSusId = id;
+  susIconoElegido = (s && SUS_ICONOS.some(x => x.k === s.icono)) ? s.icono : '';
+  pintarSusIconos();
   byId('sus-modal-title').textContent = s ? 'Editar suscripción' : 'Nueva suscripción';
   ['s-nombre','s-monto','s-tarjetaid','s-dia'].forEach(c => marcarError(c, ''));
   byId('s-nombre').value = s ? s.nombre : '';
@@ -2838,6 +2938,7 @@ function confirmSuscripcion() {
     nombre, monto, formaPago, tarjetaId, diaCargo: dia, frecuencia,
     mesCargo: frecuencia === 'mensual' ? null : Number(byId('s-mescargo').value),
     tipo: byId('s-tipo').value,
+    icono: susIconoElegido,
     activa: byId('s-activa').checked
   };
   let s = editingSusId ? state.suscripciones.find(x => x.id === editingSusId) : null;
@@ -2876,7 +2977,8 @@ function registrarSuscripcion(id) {
     acumulador: false, miniConceptos: [],
     formaPago: usaTarjeta ? 'cargo' : 'efectivo', tarjetaId: usaTarjeta ? s.tarjetaId : null,
     montoCapital: null, metaAhorroId: null, pagado: !futuro,
-    suscripcionId: s.id, suscripcionMes: mes
+    suscripcionId: s.id, suscripcionMes: mes,
+    fecha: fechaEnMes(mesVista, fechaISO(cargo.fecha))
   });
   saveQuincena(q);
   renderAll();
@@ -2900,8 +3002,10 @@ function filaSuscripcion({ s, proximo }, mes) {
     }
   }
   const siguiente = activa ? `<span>Próximo: ${proximo ? formatFechaCorta(proximo) + ' ' + proximo.getFullYear() : '—'}</span>` : '';
+  const ic = iconoDeSuscripcion(s);
   return `<div class="list-item">
     <div class="list-row">
+      <span class="sus-ico${ic.c ? ' sus-ico--' + ic.c : ''}${activa ? '' : ' is-off'}" aria-hidden="true">${UI.icono(ic.k)}</span>
       <button type="button" class="row-main" onclick="openSusModal('${s.id}')">
         <span class="row-title">${esc(s.nombre)}</span>
         <span class="row-meta">${frecuencia} · día ${Number(s.diaCargo) || '?'} · ${pagaCon}</span>
