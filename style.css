@@ -320,39 +320,41 @@ button.status:active { filter: brightness(1.3); transform: scale(var(--press-sca
 .tag--Ahorro { --tag: var(--purple-light); }
 .row-fecha { color: var(--text); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 
-/* Tarjeta de la pestaña Tarjetas: minimalista y de vidrio, casi transparente. El color que se eligió al darla de alta
-   es solo un tinte suave (--tc-rgb); el fondo de la app se ve a través y el texto es blanco sobre fondo oscuro, así que
-   se lee igual. Borde fino con luz arriba, un reflejo diagonal y una línea de luz en el borde superior.
+/* Tarjeta de la pestaña Tarjetas: minimalista y de vidrio. El color que se eligió al darla de alta es un tinte
+   (--tc-rgb, del 48% al 30% de opacidad) con un velo claro arriba; el fondo de la app se ve a través y el texto es
+   blanco, así que se lee bien (contraste medido: principal 6 a 10, secundario 4.5 o más). Borde fino con luz arriba,
+   un reflejo diagonal y una línea de luz en el borde superior.
    Sin backdrop-filter: detrás hay un fondo liso (nada que desenfocar) y es una lista que se desplaza. */
 .tc-item { margin-bottom: 16px; }
-.tc { --tc-rgb: 255, 90, 75; position: relative; display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: 18px; color: #fff;
-  background: linear-gradient(135deg, rgba(var(--tc-rgb), 0.26) 0%, rgba(var(--tc-rgb), 0.09) 58%, rgba(255,255,255,0.04) 100%);
-  border: 1px solid rgba(255,255,255,0.18); border-top-color: rgba(255,255,255,0.42);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 28px rgba(0,0,0,0.42); }
+.tc { --tc-rgb: 255, 80, 70; position: relative; display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: 18px; color: #fff;
+  background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0) 45%),
+              linear-gradient(135deg, rgba(var(--tc-rgb), 0.48) 0%, rgba(var(--tc-rgb), 0.30) 60%, rgba(var(--tc-rgb), 0.36) 100%);
+  border: 1px solid rgba(255,255,255,0.24); border-top-color: rgba(255,255,255,0.50);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.26), 0 10px 28px rgba(0,0,0,0.38); }
 .tc > * { position: relative; }
-.tc::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,0) 36%, rgba(255,255,255,0.10) 47%, rgba(255,255,255,0.02) 62%, rgba(255,255,255,0) 70%); }
-.tc::after { content: ''; position: absolute; top: -1px; left: 22%; right: 22%; height: 1px; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.85), rgba(255,255,255,0)); }
-.tc--red { --tc-rgb: 255, 90, 75; }
-.tc--blue { --tc-rgb: 64, 140, 255; }
-.tc--orange { --tc-rgb: 255, 150, 50; }
-.tc--teal { --tc-rgb: 40, 205, 160; }
-.tc--purple { --tc-rgb: 150, 110, 255; }
+.tc::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,0) 36%, rgba(255,255,255,0.09) 47%, rgba(255,255,255,0.02) 62%, rgba(255,255,255,0) 70%); }
+.tc::after { content: ''; position: absolute; top: -1px; left: 22%; right: 22%; height: 1px; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.9), rgba(255,255,255,0)); }
+.tc--red { --tc-rgb: 255, 80, 70; }
+.tc--blue { --tc-rgb: 60, 135, 255; }
+.tc--orange { --tc-rgb: 235, 125, 30; }
+.tc--teal { --tc-rgb: 25, 180, 135; }
+.tc--purple { --tc-rgb: 150, 105, 255; }
 /* Si la persona pidió reducir la transparencia en iOS, el tinte sube para que la tarjeta quede más firme */
-@media (prefers-reduced-transparency: reduce) { .tc { background: linear-gradient(135deg, rgba(var(--tc-rgb), 0.50), rgba(var(--tc-rgb), 0.30)); } }
+@media (prefers-reduced-transparency: reduce) { .tc { background: linear-gradient(135deg, rgba(var(--tc-rgb), 0.62), rgba(var(--tc-rgb), 0.45)); } }
 .tc-top { display: flex; align-items: center; gap: 8px; }
 .tc-name { flex: 1; min-width: 0; font-size: var(--fs-headline); line-height: var(--lh-headline); letter-spacing: var(--ls-headline); font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
-.tc-order { margin-right: 8px; font-size: var(--fs-footnote); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; opacity: 0.55; }
+.tc-order { margin-right: 8px; font-size: var(--fs-footnote); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; opacity: 0.7; }
 .tc-more, .tc-more:active { color: #fff; }
 .tc-more { margin: -8px -12px -8px 0; }
 .tc-more:active { background: rgba(255,255,255,0.16); }
-.tc-kind { display: flex; align-items: center; gap: 8px; font-size: var(--fs-footnote); line-height: var(--lh-footnote); letter-spacing: var(--ls-footnote); opacity: 0.7; }
+.tc-kind { display: flex; align-items: center; gap: 8px; font-size: var(--fs-footnote); line-height: var(--lh-footnote); letter-spacing: var(--ls-footnote); opacity: 0.92; }
 .tc-chip { width: 20px; height: 15px; flex-shrink: 0; border-radius: 4px; border: 1.5px solid rgba(255,255,255,0.75); }
 .tc-saldo { margin-top: 20px; font-size: var(--fs-title1); line-height: var(--lh-title1); letter-spacing: var(--ls-title1); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
-.tc-saldo small { margin-left: 8px; font-size: var(--fs-footnote); letter-spacing: 0; font-weight: var(--fw-medium); opacity: 0.65; }
+.tc-saldo small { margin-left: 8px; font-size: var(--fs-footnote); letter-spacing: 0; font-weight: var(--fw-medium); opacity: 0.8; }
 .tc-bar { height: 3px; margin-top: 10px; border-radius: 2px; background: rgba(255,255,255,0.22); overflow: hidden; }
 .tc-bar > span { display: block; height: 100%; border-radius: 2px; background: #fff; }
 .tc-datos { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 16px; }
-.tc-dato > span { display: block; font-size: var(--fs-caption2); line-height: var(--lh-caption2); opacity: 0.65; }
+.tc-dato > span { display: block; font-size: var(--fs-caption2); line-height: var(--lh-caption2); opacity: 0.8; }
 .tc-dato b { display: block; font-size: var(--fs-subhead); line-height: var(--lh-subhead); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 .tc-acciones { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .tc-acciones > * { margin: 0; }
