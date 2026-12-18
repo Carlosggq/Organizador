@@ -745,6 +745,23 @@ function montoDe(g) {
   return Number(g.presupuestado) || 0;
 }
 function esPendiente(g) { return !g.acumulador && !g.pagado && !Number(g.gastado) && Number(g.presupuestado) > 0; }
+
+/* Pagos (formaPago 'pago') y "lo que te queda":
+   - Préstamo (coche, hipoteca, deuda): el pago completo es dinero que sale de tu cuenta, así que cuenta como gasto del mes.
+   - Tarjeta de crédito: lo que cargaste ya se contó cuando lo cargaste. Pagar la tarjeta solo resta lo que pase de lo
+     cargado ese mes a esa misma tarjeta (abono a deuda de antes), para no contar dos veces la misma compra. */
+function tipoDeudaDe(g) { const d = state.deudas.find(x => x.id === g.tarjetaId); return d ? (d.tipo || 'tarjeta') : null; }
+function pagoDePrestamo(g) { return g.formaPago === 'pago' && (tipoDeudaDe(g) || 'tarjeta') !== 'tarjeta'; }
+function pagosATarjetaSobrantes(gastos) {
+  const cargos = {}, pagos = {};
+  gastos.forEach(g => {
+    const monto = Number(g.gastado) || 0;
+    if (!monto || !g.tarjetaId) return;
+    if (g.formaPago === 'cargo') cargos[g.tarjetaId] = (cargos[g.tarjetaId] || 0) + monto;
+    else if (g.formaPago === 'pago' && tipoDeudaDe(g) === 'tarjeta') pagos[g.tarjetaId] = (pagos[g.tarjetaId] || 0) + monto;
+  });
+  return Object.keys(pagos).reduce((s, id) => s + Math.max(0, pagos[id] - (cargos[id] || 0)), 0);
+}
 function igualMonto(a, b) { return Math.abs((Number(a)||0) - (Number(b)||0)) < 0.005; }
 
 const DEUDA_COLOR_GRADIENT = {
@@ -1135,10 +1152,14 @@ function renderQuincenaScreen() {
   }
 
   const gastos = mes.gastos;
-  /* "Pago a tarjeta" no es gasto nuevo (ya se contó cuando se cargó) — no participa en nada de este resumen,
-     solo actualiza el saldo de la tarjeta en la pestaña Tarjetas. "Cargo a tarjeta" SÍ es el gasto real. */
-  const gastosMes = gastos.filter(g => g.formaPago !== 'pago');
-  const totalGastado = gastosMes.reduce((s,g) => s + (Number(g.gastado)||0), 0);
+  /* "Cargo a tarjeta" SÍ es el gasto real. Un pago a préstamo (coche, hipoteca, deuda) también resta: es dinero que
+     sale. Un pago a tarjeta no vuelve a restar lo que ya se contó al cargarlo: solo lo que pase de los cargos del
+     mes a esa tarjeta (ver pagosATarjetaSobrantes). Además, cada pago actualiza el saldo en la pestaña Tarjetas. */
+  const gastosMes = gastos.filter(g => g.formaPago !== 'pago' || pagoDePrestamo(g));
+  const gastadoGastos = gastosMes.reduce((s,g) => s + (Number(g.gastado)||0), 0);
+  const pagoTarjetaExtra = pagosATarjetaSobrantes(gastos);
+  const totalGastado = gastadoGastos + pagoTarjetaExtra;
+  const pagosDeuda = gastos.filter(pagoDePrestamo).reduce((s,g) => s + (Number(g.gastado)||0), 0) + pagoTarjetaExtra;
   const porPagar = gastosMes.filter(esPendiente).reduce((s,g) => s + montoDe(g), 0);
   const meQueda = mes.ingresos + ingresoExtraTotal(mes) - totalGastado;
   const cargoCount = gastos.filter(g => g.formaPago === 'cargo' && g.pagado).length;
@@ -1161,7 +1182,7 @@ function renderQuincenaScreen() {
     if (esPendiente(g)) acc.pendiente += montoDe(g);
     acc.total += montoDe(g);
   });
-  const donutBase = totalGastado > 0 ? 'gastado' : 'total';
+  const donutBase = gastadoGastos > 0 ? 'gastado' : 'total';
 
   const donutItems = grupos.map(t => ({ t, val: porTipo[t][donutBase] })).filter(i => i.val > 0);
   const donutSumRaw = donutItems.reduce((s,i) => s + i.val, 0) || 1;
@@ -1186,7 +1207,7 @@ function renderQuincenaScreen() {
   html += `<section class="hero">
     <div class="hero-top"><span class="hero-label">Disponible para gastar</span>${UI.botonOjo()}</div>
     <div class="hero-amount ${meQueda < 0 ? 'is-negative' : 'is-positive'}"><span class="amt">${money(meQueda)}</span></div>
-    <div class="hero-sub">hasta el ${fechaCorta(mes.fechaFin)}${porPagar > 0 ? `<br>Si pagas lo pendiente te quedan <span class="amt">${money(meQueda - porPagar)}</span>` : ''}</div>
+    <div class="hero-sub">hasta el ${fechaCorta(mes.fechaFin)}${pagosDeuda > 0 ? `<br>Incluye <span class="amt">${money(pagosDeuda)}</span> en pagos de deudas` : ''}${porPagar > 0 ? `<br>Si pagas lo pendiente te quedan <span class="amt">${money(meQueda - porPagar)}</span>` : ''}</div>
     <div class="pills">
       <div class="pill"><span class="pill-label">Gastado</span><span class="pill-value"><span class="amt">${money(totalGastado)}</span></span></div>
       <div class="pill pill--amber"><span class="pill-label">Por pagar</span><span class="pill-value"><span class="amt">${money(porPagar)}</span></span></div>
@@ -1417,10 +1438,11 @@ function updateGastoTarjetaVisibility() {
 function renderCargoEfectivoResumen(mes) {
   let cargo = 0, efectivo = 0;
   mes.gastos.forEach(g => {
-    if (g.formaPago === 'pago') return; /* saldar tarjeta no es gasto del mes, no participa aquí */
+    if (g.formaPago === 'pago' && !pagoDePrestamo(g)) return; /* pagar una tarjeta no repite lo que ya se cargó: ver abajo */
     if (g.formaPago === 'cargo') cargo += montoDe(g);
-    else efectivo += montoDe(g);
+    else efectivo += montoDe(g); // incluye los pagos a préstamos (salen de tu cuenta)
   });
+  efectivo += pagosATarjetaSobrantes(mes.gastos); // abonos a tarjeta por encima de lo cargado este mes
   const metaDebt = state.metas.find(m => m.tipo === 'debt' && m.objetivoInicial > 0);
   const cap = metaDebt ? Number(metaDebt.objetivoInicial) : null;
   const total = cargo + efectivo;
