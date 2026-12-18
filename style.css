@@ -320,39 +320,33 @@ button.status:active { filter: brightness(1.3); transform: scale(var(--press-sca
 .tag--Ahorro { --tag: var(--purple-light); }
 .row-fecha { color: var(--text); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 
-/* Tarjeta digital (pestaña Tarjetas). Los degradados son oscuros a propósito: el texto blanco se lee en toda la tarjeta. */
-.tc-item { margin-bottom: 18px; }
-.tc { --tc-a: #c0392b; --tc-b: #3f0d09; position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 176px; padding: 14px 16px 16px; border-radius: 20px; color: #fff; background: linear-gradient(135deg, var(--tc-a) 0%, var(--tc-b) 100%); box-shadow: 0 10px 24px rgba(0,0,0,0.38), 0 2px 4px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.22); }
-.tc::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; background: radial-gradient(120% 80% at 100% -10%, rgba(255,255,255,0.26), transparent 55%), radial-gradient(90% 70% at -10% 120%, rgba(0,0,0,0.35), transparent 60%); }
-.tc > * { position: relative; }
-.tc--red { --tc-a: #c0392b; --tc-b: #3f0d09; }
-.tc--blue { --tc-a: #1f6fd1; --tc-b: #0a2a66; }
-.tc--orange { --tc-a: #c2540a; --tc-b: #5e2602; }
-.tc--teal { --tc-a: #0b7f61; --tc-b: #04372b; }
-.tc--purple { --tc-a: #6a3fc9; --tc-b: #231048; }
+/* Tarjeta de la pestaña Tarjetas: minimalista, un color liso por tarjeta (el elegido al darla de alta, en un tono
+   oscuro para que el texto blanco se lea). Sin chip dorado, brillo, barra gruesa ni íconos de adorno. */
+.tc-item { margin-bottom: 16px; }
+.tc { --tc: #80231a; display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: 18px; color: #fff; background: linear-gradient(160deg, rgba(255,255,255,0.10), rgba(255,255,255,0) 55%), var(--tc); box-shadow: 0 6px 18px rgba(0,0,0,0.30), inset 0 0 0 0.5px rgba(255,255,255,0.14); }
+.tc--red { --tc: #80231a; }
+.tc--blue { --tc: #144c9b; }
+.tc--orange { --tc: #903d06; }
+.tc--teal { --tc: #085b46; }
+.tc--purple { --tc: #462888; }
 .tc-top { display: flex; align-items: center; gap: 8px; }
-.tc-order { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 7px; background: rgba(255,255,255,0.20); font-size: var(--fs-caption1); font-weight: var(--fw-semibold); }
-.tc-name { flex: 1; min-width: 0; font-size: var(--fs-headline); line-height: var(--lh-headline); letter-spacing: var(--ls-headline); font-weight: var(--fw-semibold); overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+.tc-name { flex: 1; min-width: 0; font-size: var(--fs-headline); line-height: var(--lh-headline); letter-spacing: var(--ls-headline); font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.tc-order { margin-right: 8px; font-size: var(--fs-footnote); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; opacity: 0.55; }
 .tc-more, .tc-more:active { color: #fff; }
-.tc-more { margin: -6px -10px -6px 0; }
-.tc-more:active { background: rgba(255,255,255,0.18); }
-.tc-mid { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
-.tc-mid .ico { width: 22px; height: 22px; opacity: 0.9; }
-.tc-kind { margin-left: auto; font-size: var(--fs-caption1); letter-spacing: var(--ls-caps); font-weight: var(--fw-medium); text-transform: uppercase; opacity: 0.85; }
-.tc-chip { position: relative; width: 40px; height: 30px; flex-shrink: 0; border-radius: 7px; background: linear-gradient(135deg, #f6dc8a, #c9a23f 55%, #f0d27a); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25); }
-.tc-chip::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 7px; background: linear-gradient(rgba(0,0,0,0.28), rgba(0,0,0,0.28)) 0 50% / 100% 1px no-repeat, linear-gradient(rgba(0,0,0,0.28), rgba(0,0,0,0.28)) 33% 0 / 1px 100% no-repeat, linear-gradient(rgba(0,0,0,0.28), rgba(0,0,0,0.28)) 66% 0 / 1px 100% no-repeat; }
-.tc-saldo-label { font-size: var(--fs-caption1); line-height: var(--lh-caption1); letter-spacing: var(--ls-caps); text-transform: uppercase; opacity: 0.8; }
-.tc-saldo { margin-bottom: 8px; font-size: var(--fs-title1); line-height: var(--lh-title1); letter-spacing: var(--ls-title1); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,0.25); }
-.tc-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.28); overflow: hidden; }
-.tc-bar > span { display: block; height: 100%; border-radius: 3px; background: #fff; }
-.tc-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 12px; }
-.tc-dato > span { display: block; font-size: var(--fs-caption2); line-height: 1.4; letter-spacing: var(--ls-caps); text-transform: uppercase; opacity: 0.78; }
-.tc-dato b { display: block; font-size: var(--fs-subhead); line-height: var(--lh-subhead); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tc-more { margin: -8px -12px -8px 0; }
+.tc-more:active { background: rgba(255,255,255,0.16); }
+.tc-kind { display: flex; align-items: center; gap: 8px; font-size: var(--fs-footnote); line-height: var(--lh-footnote); letter-spacing: var(--ls-footnote); opacity: 0.7; }
+.tc-chip { width: 20px; height: 15px; flex-shrink: 0; border-radius: 4px; border: 1.5px solid rgba(255,255,255,0.75); }
+.tc-saldo { margin-top: 20px; font-size: var(--fs-title1); line-height: var(--lh-title1); letter-spacing: var(--ls-title1); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+.tc-saldo small { margin-left: 8px; font-size: var(--fs-footnote); letter-spacing: 0; font-weight: var(--fw-medium); opacity: 0.65; }
+.tc-bar { height: 3px; margin-top: 10px; border-radius: 2px; background: rgba(255,255,255,0.22); overflow: hidden; }
+.tc-bar > span { display: block; height: 100%; border-radius: 2px; background: #fff; }
+.tc-datos { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 16px; }
+.tc-dato > span { display: block; font-size: var(--fs-caption2); line-height: var(--lh-caption2); opacity: 0.65; }
+.tc-dato b { display: block; font-size: var(--fs-subhead); line-height: var(--lh-subhead); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 .tc-acciones { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .tc-acciones > * { margin: 0; }
-html.ui-hide-amounts .tc .amt { text-shadow: none; } /* el texto es transparente, pero su sombra dejaría ver la cifra */
 html.ui-hide-amounts .tc .amt::after { color: rgba(255,255,255,0.85); -webkit-text-fill-color: rgba(255,255,255,0.85); }
-
 /* Íconos de las suscripciones: la fila lleva un cuadrito con el ícono y el selector del formulario */
 .sus-ico { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 0.5px solid var(--sus-line, var(--border2)); background: var(--sus-bg, var(--bg4)); color: var(--sus-fg, var(--text2)); }
 .sus-ico .ico { width: 22px; height: 22px; }

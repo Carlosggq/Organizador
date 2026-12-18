@@ -1995,12 +1995,12 @@ const CATEGORIA_DEUDA = [
   { key: 'hipotecario', label: 'Hipotecario', metal: 'teal' }
 ];
 
-/* Cómo se llama cada tipo en la tarjeta, y el ícono que lleva en lugar del chip (solo la tarjeta de crédito lleva chip) */
+/* Cómo se llama cada tipo en la tarjeta */
 const DEUDA_TIPO_NOMBRE = { tarjeta: 'Tarjeta de crédito', deuda: 'Deuda', automotriz: 'Crédito automotriz', hipotecario: 'Crédito hipotecario' };
-const DEUDA_TIPO_ICONO = { deuda: 'persona', automotriz: 'auto', hipotecario: 'casa' };
 
-/* Cada tarjeta o deuda se dibuja como una tarjeta digital (el color es el que se eligió al darla de alta);
-   lo que se puede tocar (acumulado, gastos extra, registrar pago) queda debajo, fuera del plástico. */
+/* Cada tarjeta o deuda se dibuja como una tarjeta lisa y sencilla (el color es el que se eligió al darla de alta);
+   lo que se puede tocar (acumulado, gastos extra, registrar pago) queda debajo.
+   Límite, disponible y corte son solo de las tarjetas de crédito: un préstamo (coche, hipoteca, Santander) no los muestra. */
 function renderDeudaCard(d, i) {
   const tipo = d.tipo || 'tarjeta';
   const saldo = tarjetaSaldoActual(d.id);
@@ -2011,13 +2011,13 @@ function renderDeudaCard(d, i) {
   const proxCorte = formatFechaCorta(proximaFechaDia(d.corte));
   const proxPago = formatFechaCorta(proximaFechaDia(d.diaPago));
   const esPrestamo = tipo !== 'tarjeta';
+  const conLimite = !esPrestamo && limite > 0;
   const ac = esPrestamo ? deudaAcumulado(d.id) : null;
   const dato = (etiqueta, valor) => `<div class="tc-dato"><span>${etiqueta}</span><b>${valor}</b></div>`;
   const datos = [
-    limite > 0 ? dato('Límite', `<span class="amt">${money(limite)}</span>`) : '',
-    disponible != null ? dato('Disponible', `<span class="amt">${money(disponible)}</span>`) : '',
-    proxCorte ? dato('Próx. corte', proxCorte) : '',
-    proxPago ? dato('Próx. pago', proxPago) : '',
+    conLimite ? dato('Disponible', `<span class="amt">${money(disponible)}</span>`) : '',
+    (!esPrestamo && proxCorte) ? dato('Corte', proxCorte) : '',
+    proxPago ? dato('Pago', proxPago) : '',
     d.tasaInteres ? dato('Interés', `${esc(d.tasaInteres)}%`) : ''
   ].join('');
   const prox = proximoPagoProgramado(d);
@@ -2037,17 +2037,12 @@ function renderDeudaCard(d, i) {
   return `<article class="tc-item">
       <div class="tc tc--${color}">
         <div class="tc-top">
-          <span class="tc-order" aria-label="Orden ${i+1}">${i+1}</span>
-          <span class="tc-name">${esc(d.nombre)}</span>
+          <span class="tc-name"><span class="tc-order" aria-label="Orden ${i+1}">${i+1}</span>${esc(d.nombre)}</span>
           <button type="button" class="btn-more tc-more" aria-label="Opciones de ${esc(d.nombre)}" onclick="menuDeuda('${d.id}')">${UI.icono('mas')}</button>
         </div>
-        <div class="tc-mid">
-          ${esPrestamo ? UI.icono(DEUDA_TIPO_ICONO[tipo] || 'persona') : '<span class="tc-chip" aria-hidden="true"></span>' + UI.icono('contactless')}
-          <span class="tc-kind">${DEUDA_TIPO_NOMBRE[tipo] || 'Deuda'}</span>
-        </div>
-        <div class="tc-saldo-label">Saldo</div>
-        <div class="tc-saldo">${saldo <= 0 ? 'Sin deuda' : `<span class="amt">${money(saldo)}</span>`}</div>
-        ${limite > 0 ? `<div class="tc-bar" role="img" aria-label="Usado ${Math.round(pct)}% del límite"><span style="width:${pct}%"></span></div>` : ''}
+        <div class="tc-kind">${esPrestamo ? '' : '<span class="tc-chip" aria-hidden="true"></span>'}${DEUDA_TIPO_NOMBRE[tipo] || 'Deuda'}</div>
+        <div class="tc-saldo">${saldo <= 0 ? 'Sin deuda' : `<span class="amt">${money(saldo)}</span>`}${conLimite ? `<small>de <span class="amt">${money(limite)}</span></small>` : ''}</div>
+        ${conLimite ? `<div class="tc-bar" role="img" aria-label="Usado ${Math.round(pct)}% del límite"><span style="width:${pct}%"></span></div>` : ''}
         ${datos ? `<div class="tc-datos">${datos}</div>` : ''}
       </div>
       ${acciones ? `<div class="tc-acciones">${acciones}</div>` : ''}
