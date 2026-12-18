@@ -401,6 +401,7 @@ let editRegistro = null;  // copia del movimiento que se está editando; null = 
 let editCatalogo = null;  // { tipo: 'producto' | 'mp', orig }
 let busquedaBiz = '';     // buscador de Movimientos: solo en pantalla, no se guarda
 let listaFiltro = [];     // movimientos del filtro activo (sobre ellos busca el buscador)
+let etiquetaFiltro = '';  // etiqueta activa de ese filtro ('' si es una caja)
 let vistaFiltro = 'todos';
 
 const BIZ_LABEL = { compra: 'Compra', venta: 'Venta', ganancia: 'Ganancia' };
@@ -763,28 +764,13 @@ function renderNegocios() {
     ? state.negocios.filter(r => tieneEtiqueta(etiquetasRegistro(r), tagActiva))
     : filteredRegistros(view);
 
-  const inversion = sumTipo(list, 'compra');
-  const ventas = sumTipo(list, 'venta');
-  const retiros = sumTipo(list, 'ganancia');
-  // El saldo inicial pertenece a la caja; una etiqueta no tiene saldo propio.
-  const ajusteInicial = tagActiva ? 0 : CAJAS
-    .filter(c => view === 'todos' || view === c)
-    .reduce((s, c) => s + (state.efectivoTarjeta[c].ajusteInicial || 0), 0);
-  const deberiamos = ajusteInicial + ventas - inversion - retiros;
-  const pendienteAdeudo = list.filter(r => r.tipo === 'venta' && r.status === 'adeudo').reduce((s, r) => s + r.monto, 0);
+  // Lo que se esperaría tener en la caja (con saldo inicial): el cuadre no depende del buscador.
+  const deberiamos = totalesDe(list, tagActiva ? 0 : saldoInicialDe(view)).deberiamos;
 
-  document.getElementById('biz-stat-grid').innerHTML = `
-    <section class="hero">
-      <div class="hero-top"><span class="hero-label">${tagActiva ? 'Balance' : 'Deberíamos tener'}</span>${UI.botonOjo()}</div>
-      <div class="hero-amount ${deberiamos >= 0 ? 'is-positive' : 'is-negative'}">${montoHTML(deberiamos)}</div>
-      ${tagActiva ? `<div class="hero-sub">Totales de la etiqueta «${esc(tagActiva)}»: ventas − compras − retiros. El cuadre de caja se lleva en Todos, Boneless y Postres.</div>` : ''}
-      <div class="pills">
-        <div class="pill pill--teal"><span class="pill-label">Ventas</span><span class="pill-value">${montoHTML(ventas)}</span></div>
-        <div class="pill pill--red"><span class="pill-label">Inversión</span><span class="pill-value">${montoHTML(inversion)}</span></div>
-        <div class="pill pill--amber"><span class="pill-label">Adeudo pendiente</span><span class="pill-value">${montoHTML(pendienteAdeudo)}</span></div>
-        ${retiros > 0 ? `<div class="pill"><span class="pill-label">Retiros</span><span class="pill-value">${montoHTML(retiros)}</span></div>` : ''}
-      </div>
-    </section>`;
+  listaFiltro = list;
+  vistaFiltro = view;
+  etiquetaFiltro = tagActiva || '';
+  renderBizResumen();
 
   const cashSection = document.getElementById('biz-cash-section');
   if (tagActiva) {
@@ -825,9 +811,51 @@ function renderNegocios() {
       </article>`;
   }
 
-  listaFiltro = list;
-  vistaFiltro = view;
   renderBizLista();
+}
+
+function totalesDe(lista, saldoInicial) {
+  const inversion = sumTipo(lista, 'compra');
+  const ventas = sumTipo(lista, 'venta');
+  const retiros = sumTipo(lista, 'ganancia');
+  const pendienteAdeudo = lista.filter(r => r.tipo === 'venta' && r.status === 'adeudo').reduce((s, r) => s + r.monto, 0);
+  return { inversion, ventas, retiros, pendienteAdeudo, deberiamos: saldoInicial + ventas - inversion - retiros };
+}
+
+// El saldo inicial pertenece a la caja; una etiqueta o una búsqueda no tienen saldo propio.
+function saldoInicialDe(view) {
+  return CAJAS
+    .filter(c => view === 'todos' || view === c)
+    .reduce((s, c) => s + (state.efectivoTarjeta[c].ajusteInicial || 0), 0);
+}
+
+// Resumen de arriba: sigue al filtro activo (caja o etiqueta) y a lo que se escribe en el buscador.
+// Se repinta aparte de la lista para no mover el teclado ni el cursor mientras se escribe.
+function renderBizResumen() {
+  const texto = busquedaBiz.trim();
+  const lista = texto ? listaFiltro.filter(r => coincideBusqueda(r, texto)) : listaFiltro;
+  const sinSaldo = !!etiquetaFiltro || !!texto;
+  const t = totalesDe(lista, sinSaldo ? 0 : saldoInicialDe(vistaFiltro));
+  const rotulo = texto ? 'Resultado de la búsqueda' : (etiquetaFiltro ? 'Balance' : 'Deberíamos tener');
+  let nota = '';
+  if (etiquetaFiltro) {
+    nota = texto
+      ? `Solo lo que coincide con la búsqueda dentro de la etiqueta «${esc(etiquetaFiltro)}»: ventas − compras − retiros.`
+      : `Totales de la etiqueta «${esc(etiquetaFiltro)}»: ventas − compras − retiros. El cuadre de caja se lleva en Todos, Boneless y Postres.`;
+  }
+
+  document.getElementById('biz-stat-grid').innerHTML = `
+    <section class="hero">
+      <div class="hero-top"><span class="hero-label">${rotulo}</span>${UI.botonOjo()}</div>
+      <div class="hero-amount ${t.deberiamos >= 0 ? 'is-positive' : 'is-negative'}">${montoHTML(t.deberiamos)}</div>
+      ${nota ? `<div class="hero-sub">${nota}</div>` : ''}
+      <div class="pills">
+        <div class="pill pill--teal"><span class="pill-label">Ventas</span><span class="pill-value">${montoHTML(t.ventas)}</span></div>
+        <div class="pill pill--red"><span class="pill-label">Inversión</span><span class="pill-value">${montoHTML(t.inversion)}</span></div>
+        <div class="pill pill--amber"><span class="pill-label">Adeudo pendiente</span><span class="pill-value">${montoHTML(t.pendienteAdeudo)}</span></div>
+        ${t.retiros > 0 ? `<div class="pill"><span class="pill-label">Retiros</span><span class="pill-value">${montoHTML(t.retiros)}</span></div>` : ''}
+      </div>
+    </section>`;
 }
 
 function montoHTML(n) {
@@ -861,6 +889,7 @@ function subirBuscador(input) {
 
 function buscarRegistros(texto) {
   busquedaBiz = texto;
+  renderBizResumen();
   renderBizLista();
 }
 
@@ -869,7 +898,7 @@ function limpiarBusqueda() {
   buscarRegistros('');
 }
 
-// Solo la lista: la búsqueda no cambia los totales de la cabecera ni escribe nada.
+// Solo la lista (el resumen se repinta con renderBizResumen). La búsqueda no escribe nada.
 function renderBizLista() {
   const container = document.getElementById('biz-list-container');
   const texto = busquedaBiz.trim();
@@ -877,7 +906,7 @@ function renderBizLista() {
   document.getElementById('biz-buscar-campo').hidden = !listaFiltro.length && !texto;
 
   const conteo = texto
-    ? `<div class="biz-resultados"><span role="status">${visibles.length} de ${listaFiltro.length} registros · los totales de arriba no cambian</span><button type="button" class="btn btn-secondary btn-sm" onclick="limpiarBusqueda()">Limpiar</button></div>`
+    ? `<div class="biz-resultados"><span role="status">${visibles.length} de ${listaFiltro.length} registros · el resumen de arriba suma solo estos; el cuadre de caja no cambia</span><button type="button" class="btn btn-secondary btn-sm" onclick="limpiarBusqueda()">Limpiar</button></div>`
     : '';
 
   if (!visibles.length) {
@@ -1981,7 +2010,7 @@ renderNegocios();
 <script>
 /* Atajo de iOS: negocios.html#accion=nuevo-registro&... Solo precarga el formulario; no guarda. */
 function abrirRegistroDeAtajo(d) {
-  const tipo = d.tipo || 'compra';
+  const tipo = d.tipo || 'compra'; // compra, venta o ganancia (retiro de ganancia: solo lleva negocio y monto)
   // El concepto de una venta se arma con el producto: solo se elige si el nombre coincide.
   const producto = tipo === 'venta' && d.concepto
     ? state.negProductos.find(p => Atajos.clave(p.nombre) === Atajos.clave(d.concepto) && (!d.negocio || p.categoria === d.negocio))

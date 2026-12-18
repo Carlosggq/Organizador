@@ -54,11 +54,11 @@
   --halo: rgba(29,158,117,0.15);             /* resplandor tras la cifra del hero (0.15: --text3 sigue en 4.5:1); pasa a rojo si la cifra es negativa */
   --halo-neg: rgba(190,60,60,0.22);
   --bar-bg: rgba(23,23,31,0.72);             /* material translúcido de cabecera y barra inferior (--bg2 al 72%) */
-  --scrim: rgba(5,5,10,0.58);                /* fondo oscuro tras hojas y modales (con desenfoque) */
-  --scrim-solid: rgba(5,5,10,0.74);          /* el mismo fondo sin desenfoque (respaldo) */
+  --scrim: rgba(5,5,10,0.58);                /* ya no se usa: los fondos de hojas y modales van sin desenfoque (ver --scrim-solid) */
+  --scrim-solid: rgba(5,5,10,0.74);          /* fondo oscuro tras hojas y modales. SIN backdrop-filter: en iPhone deja campos sin pintar */
   --panel-bg: rgba(30,30,40,0.88);           /* panel de la hoja de acciones (--bg3 al 88%) */
   --blur: saturate(180%) blur(20px);         /* desenfoque de materiales; nunca en elementos que se repiten por fila */
-  --blur-scrim: blur(8px);
+  --blur-scrim: blur(8px);                   /* ya no se usa (ver --scrim-solid) */
 
   /* --- Elevación (modo oscuro): sombra cercana tenue + lejana amplia + resalte superior de 1px --- */
   --elev-1: 0 1px 2px rgba(0,0,0,0.30), 0 4px 14px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.06);                                   /* tarjetas y listas */
@@ -368,15 +368,16 @@ button.status:active { filter: brightness(1.3); transform: scale(var(--press-sca
 .filter-chip.active, .filter-chip[aria-pressed="true"] { background-color: var(--tint-teal-strong); border-color: var(--line-teal); color: var(--teal-light); font-weight: var(--fw-semibold); }
 
 /* ================= 7. FORMULARIOS Y MODALES ================= */
-.modal-overlay { display: none; position: fixed; inset: 0; background: var(--scrim); -webkit-backdrop-filter: var(--blur-scrim); backdrop-filter: var(--blur-scrim); z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: var(--scrim-solid); z-index: 100; align-items: flex-end; justify-content: center; }
 .modal-overlay.open { display: flex; }
 .modal { width: 100%; max-width: 480px; max-height: 88vh; max-height: min(88dvh, calc(100% - var(--safe-top) - 8px)); overflow-y: auto; overscroll-behavior: contain; background: var(--bg2); border-top: 0.5px solid var(--border2); border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 10px 16px calc(16px + var(--safe-bottom)); box-shadow: var(--elev-sheet); }
 .modal::before { content: ''; display: block; width: 36px; height: 5px; margin: 0 auto 14px; border-radius: 3px; background: rgba(255,255,255,0.25); }
 .modal h3 { font-size: var(--fs-title3); line-height: var(--lh-title3); letter-spacing: var(--ls-title3); font-weight: var(--fw-semibold); margin-bottom: 14px; overflow-wrap: anywhere; }
 .modal-btns { display: flex; gap: 8px; margin-top: 6px; }
-/* Los botones del modal quedan siempre a la vista en formularios largos (material translúcido: el formulario pasa por debajo) */
+/* Los botones del modal quedan siempre a la vista en formularios largos. Fondo sólido, sin backdrop-filter:
+   en Safari de iPhone, un elemento sticky con desenfoque dentro de un formulario deja campos sin pintar. */
 .modal:has(> .modal-btns:last-child) { padding-bottom: 0; }
-.modal > .modal-btns:last-child { position: sticky; bottom: 0; z-index: 2; margin: 6px -16px 0; padding: 10px 16px calc(14px + var(--safe-bottom)); background: var(--bar-bg); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-top: 0.5px solid var(--sep); }
+.modal > .modal-btns:last-child { position: sticky; bottom: 0; z-index: 2; margin: 6px -16px 0; padding: 10px 16px calc(14px + var(--safe-bottom)); background: var(--bg2); border-top: 0.5px solid var(--sep); }
 
 /* Controles (--fs-input = 16px: evita el zoom automático de iOS) */
 .modal input:where(:not([type="checkbox"], [type="radio"])), .modal select, .modal textarea,
@@ -415,7 +416,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--teal); }
 .toggle input:focus-visible + .toggle-slider { outline: 2px solid var(--teal-light); outline-offset: 2px; }
 
 /* ================= 8. HOJA DE ACCIONES (UI.hoja) ================= */
-.sheet-overlay { position: fixed; inset: 0; z-index: 300; display: flex; align-items: flex-end; justify-content: center; padding: 0 8px calc(8px + var(--safe-bottom)); background: var(--scrim); -webkit-backdrop-filter: var(--blur-scrim); backdrop-filter: var(--blur-scrim); animation: fadeIn 0.2s ease-out; }
+.sheet-overlay { position: fixed; inset: 0; z-index: 300; display: flex; align-items: flex-end; justify-content: center; padding: 0 8px calc(8px + var(--safe-bottom)); background: var(--scrim-solid); animation: fadeIn 0.2s ease-out; }
 .sheet { width: 100%; max-width: 460px; max-height: calc(100% - var(--safe-top) - 16px); display: flex; flex-direction: column; gap: 8px; animation: sheetIn var(--t-sheet) var(--ease-out); }
 .sheet:focus { outline: none; }
 .sheet-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px; background: var(--panel-bg); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 0.5px solid var(--border2); border-radius: var(--r-xl); box-shadow: var(--elev-3); }

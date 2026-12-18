@@ -158,8 +158,30 @@ window.UI = (function () {
     return cerrarHoja;
   }
 
+  /* ---------- REPINTADO EN IPHONE ---------- */
+  // Safari de iOS a veces deja sin pintar los campos que un formulario muestra u oculta al momento
+  // (aparecen al hacer una captura o al deslizar). Cuando algo cambia dentro del formulario abierto,
+  // se le pide un repintado con una opacidad imperceptible durante un cuadro.
+  function vigilarFormularios() {
+    if (!window.MutationObserver) return;
+    document.querySelectorAll('.modal-overlay').forEach(capa => {
+      let pendiente = false;
+      new MutationObserver(registros => {
+        const caja = capa.querySelector('.modal');
+        // Lo que cambia el propio repintado (el estilo de la caja) no cuenta: evita un bucle.
+        if (!caja || pendiente || !registros.some(r => r.target !== caja)) return;
+        pendiente = true;
+        requestAnimationFrame(() => {
+          caja.style.opacity = '0.999';
+          requestAnimationFrame(() => { caja.style.opacity = ''; pendiente = false; });
+        });
+      }).observe(capa, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'hidden', 'class'] });
+    });
+  }
+
   /* ---------- ARRANQUE ---------- */
   aplicarMontos(); // antes de pintar, para que los montos ocultos no parpadeen
+  document.addEventListener('DOMContentLoaded', vigilarFormularios);
   document.addEventListener('DOMContentLoaded', aplicarMontos);
   document.addEventListener('click', e => {
     if (e.target.closest && e.target.closest('[data-ui-montos]')) { e.preventDefault(); ocultarMontos(); }

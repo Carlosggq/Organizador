@@ -96,13 +96,14 @@ window.Atajos = (function () {
     if (!accion) return null;
     const d = {
       accion,
-      tipo: opcion(p.get('tipo'), ['compra', 'venta']),
+      tipo: opcion(p.get('tipo'), ['compra', 'venta', 'ganancia']),
       negocio: opcion(p.get('negocio'), ['boneless', 'postres']),
       forma: opcion(p.get('forma'), ['efectivo', 'cargo', 'pago']),
       pagado: opcion(p.get('pagado'), ['si']) === 'si',
       monto: monto(p.get('monto')),
       concepto: limpiar(p.get('concepto'), 60),
       tarjeta: limpiar(p.get('tarjeta'), 30),
+      meta: limpiar(p.get('meta'), 40),
       persona: limpiar(p.get('persona'), 40),
       texto: limpiar(aviso, 600)
     };
@@ -114,9 +115,12 @@ window.Atajos = (function () {
     return d;
   }
 
-  /* Atiende el atajo al cargar y cuando cambia el fragmento. Espera a listo() antes de abrir */
-  function iniciar({ accion, listo, abrir }) {
-    let pendiente = null, reloj = null, vueltas = 0;
+  /* Atiende el atajo al cargar y cuando cambia el fragmento. Espera a listo() antes de abrir.
+     Una acción: iniciar({ accion, listo, abrir }). Varias en la misma página: iniciar({ acciones: { nombre: abrir, ... }, listo }):
+     el fragmento se lee una sola vez, así que no se debe llamar a iniciar() dos veces. */
+  function iniciar({ accion, acciones, listo, abrir }) {
+    const manejadores = acciones || { [accion]: abrir };
+    let pendiente = null, abrirPendiente = null, reloj = null, vueltas = 0;
 
     function intentar() {
       if (!pendiente) return;
@@ -126,14 +130,15 @@ window.Atajos = (function () {
       }
       clearInterval(reloj);
       reloj = null;
-      const datos = pendiente;
+      const datos = pendiente, fn = abrirPendiente;
       pendiente = null;
+      abrirPendiente = null;
       const abiertas = document.querySelectorAll('.modal-overlay.open');
       if (abiertas.length) {
         if (!confirm('Hay una ventana abierta. ¿Cerrarla para usar los datos del atajo?')) return;
         abiertas.forEach(v => v.classList.remove('open'));
       }
-      abrir(datos);
+      fn(datos);
     }
 
     function revisar() {
@@ -141,8 +146,10 @@ window.Atajos = (function () {
       if (!datos) return;
       // Se quita de la barra de direcciones para que recargar no repita el atajo.
       history.replaceState(history.state, '', location.pathname + location.search);
-      if (datos.accion !== accion) return;
+      const fn = Object.prototype.hasOwnProperty.call(manejadores, datos.accion) ? manejadores[datos.accion] : null;
+      if (!fn) return;
       pendiente = datos;
+      abrirPendiente = fn;
       vueltas = 0;
       if (!reloj) reloj = setInterval(intentar, 200);
       intentar();

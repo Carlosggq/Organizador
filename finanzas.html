@@ -2982,10 +2982,31 @@ function abrirGastoDeAtajo(d) {
   // El "+ Gasto" del inicio llega sin datos: se abre el formulario limpio, sin aviso de atajo.
   if (d.monto !== '' || d.concepto || d.tarjeta || d.texto || !fzCode) Atajos.nota('gasto-modal-overlay', 'fz-help', avisos);
 }
+/* Atajo de iOS: finanzas.html#accion=aportar-meta&meta=NOMBRE&monto=...&concepto=NOTA
+   Abre los movimientos de esa meta con el monto y la nota puestos. No guarda: se toca "Agregar aportación". */
+function abrirAportacionDeAtajo(d) {
+  UI.cerrarHoja();
+  switchFzScreen('fz-plan');
+  const manuales = state.metas.filter(m => m.tipo !== 'debt'); // las metas de deuda no llevan aportaciones manuales
+  const m = d.meta ? manuales.find(x => Atajos.clave(x.nombre) === Atajos.clave(d.meta)) : null;
+  if (!m) {
+    alert((d.meta ? `No encontré la meta "${d.meta}". ` : 'El atajo no dijo qué meta. ')
+      + (manuales.length ? 'Usa el nombre tal como aparece en Metas: ' + manuales.map(x => x.nombre).join(', ') + '.'
+        : 'Primero crea una meta en la pestaña Metas.')
+      + (fzCode ? '' : ' Este navegador no está sincronizado: toca "Sin sincronizar", escribe tu código y vuelve a ejecutar el atajo.'));
+    return;
+  }
+  openAportModal(m.id);
+  byId('ap-monto').value = d.monto;
+  byId('ap-nota').value = d.concepto.slice(0, 40);
+  const avisos = ['Datos del atajo: revísalos y toca "Agregar aportación".'];
+  if (d.monto === '') avisos.push('Falta el monto: escríbelo.');
+  if (!fzCode) avisos.push('Ojo: este navegador no está sincronizado; lo que guardes aquí no llegará a tus otros dispositivos.');
+  Atajos.nota('aport-modal-overlay', 'fz-help', avisos);
+}
 if (window.Atajos) Atajos.iniciar({
-  accion: 'nuevo-gasto',
-  listo: () => !fzCode || ['quincenas', 'deudas', 'metas'].every(k => fzCargado[k] === fzCode),
-  abrir: abrirGastoDeAtajo
+  acciones: { 'nuevo-gasto': abrirGastoDeAtajo, 'aportar-meta': abrirAportacionDeAtajo },
+  listo: () => !fzCode || ['quincenas', 'deudas', 'metas'].every(k => fzCargado[k] === fzCode)
 });
 </script>
 <script>
