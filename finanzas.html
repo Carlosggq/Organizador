@@ -26,6 +26,7 @@
 <link rel="apple-touch-startup-image" href="splash/splash-640x1136.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="stylesheet" href="style.css">
 <script src="ui.js"></script>
+<script src="conexion.js"></script>
 <style>
 /* Estilos propios de Finanzas (usan la paleta de style.css) */
 .fz-help { font-size:11px; color:var(--text2); margin:-4px 2px 10px; line-height:1.45; }
@@ -868,11 +869,11 @@ function initFirebase() {
   try {
     if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     db = firebase.firestore();
-    db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+    db.enablePersistence({ synchronizeTabs: true }).catch(err => Conexion.sinPersistencia(err));
     firebase.auth().onAuthStateChanged(user => {
       if (user) {
         firebaseReady = true;
-        updateFzSyncChip(null);
+        updateFzSyncChip();
         if (fzCode) attachFzListeners();
       }
     });
@@ -888,54 +889,78 @@ function attachFzListeners() {
   if (fsUnsubPlantillas) fsUnsubPlantillas();
   if (fsUnsubSuscripciones) fsUnsubSuscripciones();
 
+  /* Modo sin conexión (conexion.js): con includeMetadataChanges llega también el aviso de que el servidor
+     ya recibió lo que guardaste. revisar() devuelve 0 = caché vacía sin internet (se conserva lo guardado en el
+     teléfono), 2 = solo cambió el estado de envío, 1 = datos nuevos. */
+  const META = { includeMetadataChanges: true };
+  Conexion.empezar(() => updateFzSyncChip());
+
   /* Viven en un documento de fz_meta, como mapa { id: suscripción } */
   fsUnsubSuscripciones = db.collection('households').doc(fzCode).collection('fz_meta').doc('suscripciones')
-    .onSnapshot(snap => {
+    .onSnapshot(META, snap => {
+      const r = Conexion.revisar('suscripciones', snap, state.suscripciones.length > 0);
+      if (r === 0) return;
       const items = (snap.exists && snap.data().items) || {};
       state.suscripciones = Object.keys(items).map(id => ({ ...items[id], id }));
       save('fz_suscripciones', state.suscripciones);
       renderAll();
-    }, err => console.error(err));
+    }, err => { console.error(err); Conexion.fallo(); });
 
   fsUnsubQuincenas = db.collection('households').doc(fzCode).collection('fz_quincenas')
-    .onSnapshot(snap => {
+    .onSnapshot(META, snap => {
+      const r = Conexion.revisar('quincenas', snap, state.quincenas.length > 0);
+      if (r === 0) { fzCargado.quincenas = fzCode; return; }
+      if (r === 2) return;
       state.quincenas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.fechaInicio||'').localeCompare(b.fechaInicio||''));
       save('fz_quincenas', state.quincenas);
       fzCargado.quincenas = fzCode;
       renderAll();
-      updateFzSyncChip(true);
-    }, err => { console.error(err); updateFzSyncChip(false); });
+    }, err => { console.error(err); Conexion.fallo(); });
 
   fsUnsubDeudas = db.collection('households').doc(fzCode).collection('fz_deudas')
-    .onSnapshot(snap => {
+    .onSnapshot(META, snap => {
+      const r = Conexion.revisar('deudas', snap, state.deudas.length > 0);
+      if (r === 0) { fzCargado.deudas = fzCode; return; }
+      if (r === 2) return;
       state.deudas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       save('fz_deudas', state.deudas);
       fzCargado.deudas = fzCode;
       renderAll();
-    }, err => console.error(err));
+    }, err => { console.error(err); Conexion.fallo(); });
 
   fsUnsubMetas = db.collection('households').doc(fzCode).collection('fz_metas')
-    .onSnapshot(snap => {
+    .onSnapshot(META, snap => {
+      const r = Conexion.revisar('metas', snap, state.metas.length > 0);
+      if (r === 0) { fzCargado.metas = fzCode; return; }
+      if (r === 2) return;
       state.metas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       save('fz_metas', state.metas);
       fzCargado.metas = fzCode;
       renderAll();
-    }, err => console.error(err));
+    }, err => { console.error(err); Conexion.fallo(); });
 
   fsUnsubPlantillas = db.collection('households').doc(fzCode).collection('fz_meta').doc('plantillas')
-    .onSnapshot(snap => {
+    .onSnapshot(META, snap => {
+      Conexion.revisar('plantillas', snap, false);
       if (snap.exists) { state.plantillas = snap.data(); save('fz_plantillas', state.plantillas); renderAll(); }
-    }, err => console.error(err));
+    }, err => { console.error(err); Conexion.fallo(); });
 }
 
-function updateFzSyncChip(ok) {
+/* Después de guardar: sin código solo queda en este navegador; sin internet queda en el teléfono y se envía al volver */
+function avisoGuardado() {
+  Conexion.guardado(fzCode ? null : 'Sin código de sincronía: esto se guarda solo en este navegador. Toca «Sin sincronizar» para escribir tu código.');
+}
+
+/* El estado sale de conexion.js: Sincronizado / Enviando… / Sin red · por enviar / Sin conexión / Conectando… */
+function updateFzSyncChip() {
   ['fz-sync-chip','fz-sync-chip2','fz-sync-chip3','fz-sync-chip4'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     if (!fzCode) { el.innerHTML = `<button type="button" class="chip" onclick="openFzCodeGateModal()" style="cursor:pointer">Sin sincronizar</button>`; return; }
-    if (ok === true) el.innerHTML = `<button type="button" class="chip green" onclick="openFzCodeGateModal()" style="cursor:pointer">Sincronizado</button>`;
-    else if (ok === false) el.innerHTML = `<button type="button" class="chip red" onclick="openFzCodeGateModal()" style="cursor:pointer">Sin conexión</button>`;
-    else el.innerHTML = `<div class="chip">Conectando…</div>`;
+    const c = Conexion.chip();
+    el.innerHTML = c.clase
+      ? `<button type="button" class="chip ${c.clase}" onclick="openFzCodeGateModal()" style="cursor:pointer">${c.texto}</button>`
+      : `<div class="chip">${c.texto}</div>`;
   });
 }
 
@@ -961,7 +986,7 @@ function confirmFzCodeGate() {
   fzCode = code;
   localStorage.setItem('fzCode', code);
   closeFzCodeGateModal();
-  updateFzSyncChip(null);
+  Conexion.empezar(() => updateFzSyncChip());
   const attach = () => { attachFzListeners(); };
   if (firebaseReady) attach();
   else { initFirebase(); const check = setInterval(() => { if (firebaseReady) { clearInterval(check); attach(); } }, 300); }
@@ -1493,6 +1518,7 @@ function saveQuincena(q) {
     const { id, ...rest } = q;
     db.collection('households').doc(fzCode).collection('fz_quincenas').doc(id).set(rest, { merge: true }).catch(err => console.error(err));
   }
+  avisoGuardado();
 }
 
 /* Gasto modal */
@@ -1811,6 +1837,7 @@ function savePlantillas() {
   if (db && fzCode) {
     db.collection('households').doc(fzCode).collection('fz_meta').doc('plantillas').set(state.plantillas, { merge: true }).catch(err => console.error(err));
   }
+  avisoGuardado();
 }
 
 function openPlantillaModal() {
@@ -2135,6 +2162,7 @@ function saveDeuda(d) {
     const { id, ...rest } = d;
     db.collection('households').doc(fzCode).collection('fz_deudas').doc(id).set(rest, { merge: true }).catch(err => console.error(err));
   }
+  avisoGuardado();
 }
 
 /* Las plantillas vinculan por nombre: al renombrar una tarjeta se actualizan para no romper el vínculo */
@@ -2420,6 +2448,7 @@ function saveMeta(m) {
     const { id, ...rest } = m;
     db.collection('households').doc(fzCode).collection('fz_metas').doc(id).set(rest, { merge: true }).catch(err => console.error(err));
   }
+  avisoGuardado();
 }
 function deleteMeta(id) {
   if (!confirm('¿Eliminar esta meta y sus aportaciones manuales? Los gastos ligados se quedan en sus meses.')) return;
@@ -2740,6 +2769,7 @@ function saveSuscripcion(s) {
   save('fz_suscripciones', state.suscripciones);
   // merge: solo toca esta suscripción, no pisa las que haya agregado el otro teléfono
   if (db && fzCode) susDocRef().set({ items: { [s.id]: datosSuscripcion(s) } }, { merge: true }).catch(err => console.error(err));
+  avisoGuardado();
 }
 function deleteSuscripcion(id) {
   if (!confirm('¿Eliminar esta suscripción? Los gastos que ya registraste se quedan.')) return;

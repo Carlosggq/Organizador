@@ -26,6 +26,7 @@
 <link rel="apple-touch-startup-image" href="splash/splash-640x1136.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="stylesheet" href="style.css">
 <script src="ui.js"></script>
+<script src="conexion.js"></script>
 <style>
   /* Estilos propios de Negocios */
   .mp-row-nombre { overflow-wrap: anywhere; }
@@ -435,11 +436,11 @@ function initFirebase() {
   try {
     firebase.initializeApp(FIREBASE_CONFIG);
     db = firebase.firestore();
-    db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+    db.enablePersistence({ synchronizeTabs: true }).catch(err => Conexion.sinPersistencia(err));
     firebase.auth().onAuthStateChanged(user => {
       if (user) {
         firebaseReady = true;
-        updateSyncChip(null);
+        updateSyncChip();
         if (negociosCode) attachNegociosListeners();
       }
     });
@@ -456,42 +457,89 @@ function attachNegociosListeners() {
   if (fsUnsubProductos) fsUnsubProductos();
   if (fsUnsubMateriaPrima) fsUnsubMateriaPrima();
 
+  /* Modo sin conexión (conexion.js): con includeMetadataChanges llega también el aviso de que el servidor
+     ya recibió lo que guardaste. revisar() devuelve 0 = caché vacía sin internet (se conserva lo guardado en el
+     teléfono), 2 = solo cambió el estado de envío, 1 = datos nuevos. */
+  const META = { includeMetadataChanges: true };
+  Conexion.empezar(() => updateSyncChip());
+  // Registros hechos sin código: se suben ahora, antes de que llegue el primer resultado y pise lo guardado aquí
+  subirPendientesNeg();
+
   fsUnsubProductos = db.collection('households').doc(negociosCode).collection('neg_productos')
-    .onSnapshot(snap => {
+    .onSnapshot(META, snap => {
+      const r = Conexion.revisar('productos', snap, state.negProductos.length > 0);
+      // Solo el servidor puede decir que no hay catálogo: una caché vacía sin internet no lo prueba
+      const servidorVacio = !snap.metadata.fromCache && snap.empty;
+      if (r === 0) { negCargado.productos = negociosCode; return; }
+      if (r === 2 && !servidorVacio) return;
       state.negProductos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       save('negProductos', state.negProductos);
       negCargado.productos = negociosCode;
-      seedProductosIniciales();
+      if (servidorVacio) seedProductosIniciales();
       if (document.getElementById('biz-producto')) populateProductoSelect();
       if (state.currentScreen === 'movimientos') renderNegocios();
       if (state.currentScreen === 'recetas') renderRecetasScreen();
-    }, err => console.error(err));
+    }, err => { console.error(err); Conexion.fallo(); });
 
   fsUnsubMateriaPrima = db.collection('households').doc(negociosCode).collection('neg_materiaprima')
-    .onSnapshot(snap => {
+    .onSnapshot(META, snap => {
+      const r = Conexion.revisar('materiaprima', snap, state.negMateriaPrima.length > 0);
+      if (r !== 1) return;
       state.negMateriaPrima = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       save('negMateriaPrima', state.negMateriaPrima);
       if (state.currentScreen === 'costos') renderCostosScreen();
       if (state.currentScreen === 'recetas') renderRecetasScreen();
-    }, err => console.error(err));
+    }, err => { console.error(err); Conexion.fallo(); });
 
   fsUnsubRegistros = db.collection('households').doc(negociosCode).collection('registros')
-    .onSnapshot(snap => {
+    .onSnapshot(META, snap => {
+      const r = Conexion.revisar('registros', snap, state.negocios.length > 0);
+      if (r === 0) { negCargado.registros = negociosCode; return; }
+      if (r === 2) return;
       state.negocios = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       save('negocios', state.negocios);
       negCargado.registros = negociosCode;
       if (state.currentScreen === 'movimientos') renderNegocios();
-      updateSyncChip(true);
-    }, err => { console.error(err); updateSyncChip(false); });
+    }, err => { console.error(err); Conexion.fallo(); });
 
   fsUnsubCash = db.collection('households').doc(negociosCode).collection('meta').doc('cash')
-    .onSnapshot(snap => {
+    .onSnapshot(META, snap => {
+      Conexion.revisar('cash', snap, false);
       if (snap.exists) {
         state.efectivoTarjeta = snap.data();
         save('efectivoTarjeta', state.efectivoTarjeta);
         if (state.currentScreen === 'movimientos') renderNegocios();
       }
-    }, err => console.error(err));
+    }, err => { console.error(err); Conexion.fallo(); });
+}
+
+/* Registros hechos sin código de sincronía (o sin Firebase): quedan en este teléfono con su id y en la lista
+   "negPendientes". Al enlazar el código se suben con ese mismo id, así que repetir la subida no duplica nada. */
+let omitirSubidaPendientes = false;
+function pendientesNeg() { const l = load('negPendientes', []); return Array.isArray(l) ? l : []; }
+function marcarPendienteNeg(id) { const l = pendientesNeg(); if (!l.includes(id)) { l.push(id); save('negPendientes', l); } }
+function quitarPendienteNeg(id) { const l = pendientesNeg(); if (l.includes(id)) save('negPendientes', l.filter(x => x !== id)); }
+function subirPendientesNeg() {
+  if (!db || !negociosCode || omitirSubidaPendientes) return;
+  const ids = pendientesNeg();
+  if (!ids.length) return;
+  const col = db.collection('households').doc(negociosCode).collection('registros');
+  const batch = db.batch();
+  let n = 0;
+  ids.forEach(id => {
+    const r = state.negocios.find(x => x.id === id);
+    if (!r) return;
+    const { id: _id, ...rest } = r;
+    batch.set(col.doc(id), rest, { merge: true });
+    n++;
+  });
+  save('negPendientes', []);
+  if (!n) return;
+  batch.commit().catch(err => { save('negPendientes', ids); alert('No se pudieron subir tus registros guardados en este teléfono: ' + err.message); });
+}
+/* Después de guardar: sin código solo queda en este navegador; sin internet queda en el teléfono y se envía al volver */
+function avisoGuardadoNeg() {
+  Conexion.guardado(negociosCode ? null : 'Sin código de sincronía: se guarda en este teléfono y se sube solo cuando escribas tu código (Menú → Código de sincronización).');
 }
 
 // Solo la primera vez que el catálogo está vacío en Firestore, precarga los productos base.
@@ -510,13 +558,13 @@ function seedProductosIniciales() {
   defaults.forEach(p => col.add(p).catch(err => console.error('Error sembrando producto', err)));
 }
 
-function updateSyncChip(ok) {
+/* El estado sale de conexion.js: Sincronizado / Enviando… / Sin red · por enviar / Sin conexión / Conectando… */
+function updateSyncChip() {
   const el = document.getElementById('biz-sync-chip');
   if (!el) return;
   if (!negociosCode) { el.innerHTML = ''; return; }
-  if (ok === true) el.innerHTML = `<div class="chip green">Sincronizado</div>`;
-  else if (ok === false) el.innerHTML = `<div class="chip red">Sin conexión</div>`;
-  else el.innerHTML = `<div class="chip">Conectando…</div>`;
+  const c = Conexion.chip();
+  el.innerHTML = `<div class="chip${c.clase ? ' ' + c.clase : ''}">${c.texto}</div>`;
 }
 
 function openCodeGateModal() {
@@ -551,7 +599,10 @@ function confirmCodeGate() {
   negociosCode = code;
   localStorage.setItem('negociosCode', code);
   closeCodeGateModal();
-  updateSyncChip(null);
+  Conexion.empezar(() => updateSyncChip());
+  // Con un código nuevo se pregunta si subir todo (más abajo); con uno que ya existe, los registros que hiciste
+  // sin código se suben solos al enganchar los escuchas. La marca vale hasta que se contesta la pregunta.
+  omitirSubidaPendientes = isNew;
 
   const attach = () => {
     attachNegociosListeners();
@@ -560,6 +611,8 @@ function confirmCodeGate() {
         uploadLocalRegistrosToCloud();
       }
     }
+    if (isNew) save('negPendientes', []); // ya se decidió: no se vuelve a ofrecer
+    omitirSubidaPendientes = false;
     renderNegocios();
   };
   if (firebaseReady) attach();
@@ -575,7 +628,7 @@ function uploadLocalRegistrosToCloud() {
   const col = db.collection('households').doc(negociosCode).collection('registros');
   state.negocios.forEach(r => {
     const { id, ...rest } = r;
-    batch.set(col.doc(), rest);
+    batch.set(col.doc(id), rest); // mismo id: si se repite la subida no duplica
   });
   const cashRef = db.collection('households').doc(negociosCode).collection('meta').doc('cash');
   batch.set(cashRef, state.efectivoTarjeta);
@@ -1295,8 +1348,10 @@ function toggleRegistroStatus(id) {
   } else {
     r.status = newStatus;
     save('negocios', state.negocios);
+    marcarPendienteNeg(id);
     renderNegocios();
   }
+  avisoGuardadoNeg();
 }
 
 function deleteRegistro(id) {
@@ -1307,6 +1362,7 @@ function deleteRegistro(id) {
   } else {
     state.negocios = state.negocios.filter(r => r.id !== id);
     save('negocios', state.negocios);
+    quitarPendienteNeg(id);
     renderNegocios();
   }
 }
@@ -1589,8 +1645,10 @@ function confirmEditBiz() {
     const r = state.negocios.find(x => x.id === orig.id);
     if (r) Object.assign(r, cambios);
     save('negocios', state.negocios);
+    marcarPendienteNeg(orig.id);
     renderNegocios();
   }
+  avisoGuardadoNeg();
 }
 
 function confirmAddBiz() {
@@ -1644,9 +1702,11 @@ function confirmAddBiz() {
     registro.id = 'b' + Date.now();
     state.negocios.push(registro);
     save('negocios', state.negocios);
+    marcarPendienteNeg(registro.id);
     closeBizModal();
     renderNegocios();
   }
+  avisoGuardadoNeg();
 }
 
 /* ====== IMPORTAR HISTÓRICO DESDE EXCEL ====== */
